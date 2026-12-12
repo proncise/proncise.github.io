@@ -636,7 +636,7 @@ renderList();
     }
   }
 
-   function getPlayerCompletedMods(userId, mode = 'unlimited') {
+  function getPlayerCompletedMods(userId, mode = 'unlimited') {
     const modMap = {}; allMods.forEach(m => modMap[m.id] = m);
     const list = [];
     approvedRuns.filter(r => r.userId === userId).forEach(r => {
@@ -647,13 +647,16 @@ renderList();
       if (mode === 'main') isMatch = (m.category === 'main');
       else if (mode === 'unlimited') isMatch = (m.category === 'main' || m.category === 'unlimited');
       else if (mode === 'gcl') isMatch = (m.category === 'gcl');
+      else if (mode === 'all') isMatch = true;
 
       if (isMatch && !list.some(x => x.id === m.id)) {
-        list.push({ ...m, pts: calculatePoints(m.rank), videoUrl: r.videoUrl });
+        list.push({ ...m, pts: calculatePoints(m.rank), videoUrl: r.videoUrl, runId: r.id });
       }
     });
     return list.sort((a, b) => b.pts - a.pts);
   }
+
+
 
   function renderMyProfile() {
     if (!currentUserProfile || !currentUser) return;
@@ -754,8 +757,8 @@ renderList();
 
     const rankIdx = allRanked.findIndex(x => x.id === userId);
     const rankStr = rankIdx !== -1 ? `#${rankIdx + 1}` : 'Unranked';
-    const completed = getPlayerCompletedMods(userId);
-    const totalPts = completed.reduce((s, m) => s + m.pts, 0);
+    const completed = getPlayerCompletedMods(userId, 'all');
+    const totalPts = getPlayerCompletedMods(userId, 'unlimited').reduce((s, m) => s + m.pts, 0);
     const hardest = completed.length ? `#${completed[0].rank} ${completed[0].name}` : 'None';
     const initial = (u.username || '?')[0].toUpperCase();
 
@@ -793,18 +796,32 @@ renderList();
           <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px; color:var(--text-dim); font-size:13.5px; white-space:pre-wrap; line-height:1.55;">${u.bio ? escapeHtml(u.bio) : 'This player has not written a bio yet.'}</div>
         </div>
 
-        <div>
+                <div>
           <div class="stat-label" style="margin-bottom:10px;">Completed Mods (${completed.length})</div>
           ${completed.length ? `
             <div class="completed-grid">
-              ${completed.map(m => `
-                <div class="completed-card">
-                  <div>
-                    <div style="font-weight:700; font-size:14px;"><span class="mono" style="color:var(--accent-strong);">#${m.rank}</span> ${escapeHtml(m.name)}</div>
-                    <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">${m.category === 'main' ? 'Main List' : 'Unlimited'} &bull; <span class="mono">${m.pts} pts</span></div>
+              ${completed.map(m => {
+                const catLabel = m.category === 'main' ? 'Main List' : m.category === 'unlimited' ? 'Unlimited' : 'GCL';
+                const delBtn = currentUserProfile?.isStaff
+                  ? `<button onclick="removePlayerRunFromProfile('${m.runId}', '${u.id}')" class="btn btn-danger btn-sm" title="Remove run (Staff)">Remove</button>`
+                  : '';
+                return `
+                  <div class="completed-card">
+                    <div>
+                      <div style="font-weight:700; font-size:14px;"><span class="mono" style="color:var(--accent-strong);">#${m.rank}</span> ${escapeHtml(m.name)}</div>
+                      <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">${catLabel} &bull; <span class="mono">${m.pts} pts</span></div>
+                    </div>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                      <a href="${escapeHtml(m.videoUrl)}" target="_blank" class="btn btn-ghost btn-sm">Video</a>
+                      ${delBtn}
+                    </div>
                   </div>
-                  <a href="${escapeHtml(m.videoUrl)}" target="_blank" class="btn btn-ghost btn-sm">Video</a>
-                </div>
+                `;
+              }).join('')}
+            </div>
+          ` : '<div style="color:var(--text-dim); font-size:13px;">No completed mods yet.</div>'}
+        </div>
+
               `).join('')}
             </div>
           ` : '<div style="color:var(--text-dim); font-size:13px;">No completed mods yet.</div>'}
@@ -812,6 +829,14 @@ renderList();
       </div>
     `;
     document.getElementById('player-modal').classList.add('open');
+  };
+  
+  window.removePlayerRunFromProfile = async function(runId, userId) {
+    if (!currentUserProfile?.isStaff) return;
+    if (!confirm('Remove this completed mod from player profile? Points will be recalculated.')) return;
+    await deleteDoc(doc(db, 'runs', runId));
+    await loadAllData();
+    openPlayerProfile(userId);
   };
 
   window.renderList = function() {
