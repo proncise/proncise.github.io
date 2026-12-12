@@ -1048,21 +1048,40 @@ renderList();
       `).join('');
     }
 
+    const OWNER_UID = "kCAIziSjqgfE8thXN9U3MIuTQ8G2";
+    const isOwner = currentUser && currentUser.uid === OWNER_UID;
+
     const usersEl = document.getElementById('staff-users-list');
-    usersEl.innerHTML = allUsers.map(u => `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
-        <div style="display:flex; align-items:center; gap:8px;">
-          ${renderFlag(u.country, 18)}
-          <strong>${escapeHtml(u.username)}</strong>
-          ${u.isStaff ? '<span class="tag tag-staff">STAFF</span>' : ''}
+    usersEl.innerHTML = allUsers.map(u => {
+      const targetIsOwner = u.id === OWNER_UID;
+      let actionHtml = '';
+
+      if (u.id === currentUser.uid) {
+        actionHtml = '<span style="color:var(--text-dim); font-size:12.5px;">You</span>';
+      } else if (targetIsOwner) {
+        actionHtml = '<span class="tag tag-staff">OWNER</span>';
+      } else if (isOwner) {
+        actionHtml = `<button class="btn btn-ghost btn-sm" onclick="toggleUserStaff('${u.id}', ${!u.isStaff})">
+          ${u.isStaff ? 'Remove Staff' : 'Make Staff'}
+        </button>`;
+      } else if (!u.isStaff) {
+        actionHtml = `<button class="btn btn-ghost btn-sm" onclick="toggleUserStaff('${u.id}', true)">Make Staff</button>`;
+      } else {
+        actionHtml = '<span style="color:var(--text-dim); font-size:12.5px;">Staff member</span>';
+      }
+
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
+          <div style="display:flex; align-items:center; gap:8px;">
+            ${renderFlag(u.country, 18)}
+            <strong class="player-link" onclick="openPlayerProfile('${u.id}')">${escapeHtml(u.username)}</strong>
+            ${targetIsOwner ? '<span class="tag tag-staff">OWNER</span>' : (u.isStaff ? '<span class="tag tag-staff">STAFF</span>' : '')}
+          </div>
+          ${actionHtml}
         </div>
-        ${u.id !== currentUser.uid ? `
-          <button class="btn btn-ghost btn-sm" onclick="toggleUserStaff('${u.id}', ${!u.isStaff})">
-            ${u.isStaff ? 'Remove Staff' : 'Make Staff'}
-          </button>
-        ` : '<span style="color:var(--text-dim); font-size:12.5px;">You</span>'}
-      </div>
-    `).join('');
+      `;
+    }).join('');
+
   }
 
   window.approveRun = async function(runId) {
@@ -1130,9 +1149,16 @@ renderList();
   };
 
   window.toggleUserStaff = async function(userId, makeStaff) {
+    const OWNER_UID = "kCAIziSjqgfE8thXN9U3MIuTQ8G2";
+    if (!currentUserProfile?.isStaff) return;
+    if (userId === OWNER_UID || (!makeStaff && currentUser.uid !== OWNER_UID)) {
+      alert('Only the site owner can remove staff permissions.');
+      return;
+    }
     await updateDoc(doc(db, 'users', userId), { isStaff: makeStaff });
     await loadAllData();
   };
+
 
   function escapeHtml(str) {
     if (!str) return '';
