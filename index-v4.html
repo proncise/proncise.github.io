@@ -652,16 +652,68 @@
     `;
   }
 
+    function compressImage(file, maxWidth, maxHeight, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let w = img.width;
+          let h = img.height;
+          const ratio = Math.min(maxWidth / w, maxHeight / h, 1);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  window.clearProfileMedia = async function() {
+    if (!currentUser || !confirm('Remove custom avatar and banner?')) return;
+    await updateDoc(doc(db, 'users', currentUser.uid), { avatarUrl: '', bannerUrl: '' });
+    currentUserProfile.avatarUrl = '';
+    currentUserProfile.bannerUrl = '';
+    renderMyProfile();
+    alert('Images removed!');
+  };
+
   window.handleSaveProfile = async function(e) {
     e.preventDefault();
     if (!currentUser) return;
+
     const username = document.getElementById('prof-username').value.trim();
     const country = document.getElementById('prof-country').value;
     const bio = document.getElementById('prof-bio').value.trim();
     if (!username) return;
 
-    await updateDoc(doc(db, 'users', currentUser.uid), { username, country, bio });
-    currentUserProfile = { ...currentUserProfile, username, country, bio };
+    const avatarFile = document.getElementById('prof-avatar-file').files[0];
+    const bannerFile = document.getElementById('prof-banner-file').files[0];
+
+    let avatarUrl = currentUserProfile.avatarUrl || '';
+    let bannerUrl = currentUserProfile.bannerUrl || '';
+
+    if (avatarFile) {
+      avatarUrl = await compressImage(avatarFile, 200, 200, 0.82);
+    }
+    if (bannerFile) {
+      bannerUrl = await compressImage(bannerFile, 800, 220, 0.78);
+    }
+
+    await updateDoc(doc(db, 'users', currentUser.uid), { username, country, bio, avatarUrl, bannerUrl });
+    currentUserProfile = { ...currentUserProfile, username, country, bio, avatarUrl, bannerUrl };
+
+    document.getElementById('prof-avatar-file').value = '';
+    document.getElementById('prof-banner-file').value = '';
     renderUserHeader();
     await loadAllData();
     alert('Profile updated!');
@@ -683,37 +735,33 @@
     const hardest = completed.length ? `#${completed[0].rank} ${completed[0].name}` : 'None';
     const initial = (u.username || '?')[0].toUpperCase();
 
+    const bannerStyle = u.bannerUrl
+      ? `background-image: url('${u.bannerUrl}'); background-size: cover; background-position: center;`
+      : '';
+
+    const avatarInner = u.avatarUrl
+      ? `<img src="${u.avatarUrl}" alt="avatar" style="width:100%; height:100%; object-fit:cover; border-radius:12px;" />`
+      : escapeHtml(initial);
+
     document.getElementById('modal-player-body').innerHTML = `
-      <div class="profile-banner">
+      <div class="profile-banner" style="${bannerStyle}">
         <button class="x-btn" onclick="closeModal('player-modal')">&times;</button>
       </div>
       <div class="profile-content">
         <div class="profile-top">
-          <div class="profile-avatar">${escapeHtml(initial)}</div>
+          <div class="profile-avatar">${avatarInner}</div>
           <div class="profile-name-row">
-            ${renderFlag(u.country, 26)}
+            ${renderFlag(u.country, 24)}
             <h2>${escapeHtml(u.username)}</h2>
             ${u.isStaff ? '<span class="tag tag-staff">STAFF</span>' : ''}
           </div>
         </div>
 
         <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-label">Global Rank</div>
-            <div class="stat-val mono">${rankStr}</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Total Points</div>
-            <div class="stat-val mono">${totalPts.toFixed(1)}</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Completed</div>
-            <div class="stat-val mono">${completed.length} mods</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Hardest Mod</div>
-            <div class="stat-val" title="${escapeHtml(hardest)}">${escapeHtml(hardest)}</div>
-          </div>
+          <div class="stat-card"><div class="stat-label">Global Rank</div><div class="stat-val mono">${rankStr}</div></div>
+          <div class="stat-card"><div class="stat-label">Total Points</div><div class="stat-val mono">${totalPts.toFixed(1)}</div></div>
+          <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-val mono">${completed.length} mods</div></div>
+          <div class="stat-card"><div class="stat-label">Hardest Mod</div><div class="stat-val" title="${escapeHtml(hardest)}">${escapeHtml(hardest)}</div></div>
         </div>
 
         <div style="margin-bottom:20px;">
