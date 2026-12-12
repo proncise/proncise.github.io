@@ -213,7 +213,34 @@
       <div class="panel">
         <h2>Customize Profile</h2>
         <form onsubmit="handleSaveProfile(event)">
-          <div class="field">
+  <div class="field">
+    <label>Nickname</label>
+    <input type="text" class="control" id="prof-username" maxlength="28" required />
+  </div>
+  <div class="field">
+    <label>Country Flag</label>
+    <select class="control" id="prof-country"></select>
+  </div>
+  <div class="row-2">
+    <div class="field">
+      <label>Avatar (auto-resized to 200x200)</label>
+      <input type="file" class="control" id="prof-avatar-file" accept="image/*" style="padding:7px;" />
+    </div>
+    <div class="field">
+      <label>Banner (auto-resized to 800x220)</label>
+      <input type="file" class="control" id="prof-banner-file" accept="image/*" style="padding:7px;" />
+    </div>
+  </div>
+  <div class="field">
+    <label>Profile Bio / Description (max 250 chars)</label>
+    <textarea class="control" id="prof-bio" rows="3" maxlength="250" placeholder="Tell others about yourself..."></textarea>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <button type="submit" class="btn" style="flex:1;">Save Profile</button>
+    <button type="button" class="btn btn-ghost" onclick="clearProfileMedia()">Reset Images</button>
+  </div>
+</form>
+
             <label>Nickname</label>
             <input type="text" class="control" id="prof-username" maxlength="28" required />
           </div>
