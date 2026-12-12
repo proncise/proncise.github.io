@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Granny Global List</title>
+  <style>
+    :root {
+      --bg: #141519; --surface: #1b1d23; --surface-alt: #23262e; --border: #2f333d;
+      --text: #eceef2; --text-dim: #959aa6; --accent: #c5cbd6; --accent-strong: #dfe3eb;
+      --accent-text: #141519; --ok: #6ec48f; --warn: #d9a75c; --danger: #d17171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; font-size: 14px; line-height: 1.5; }
+    a { color: inherit; text-decoration: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .nav-wrap { max-width: 1080px; margin: 0 auto; padding: 10px 18px; min-height: 60px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .brand { font-weight: 700; font-size: 16px; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .brand span { color: var(--text-dim); font-weight: 500; font-size: 14px; }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-tab { background: transparent; border: 1px solid transparent; border-radius: 9px; color: var(--text-dim); padding: 9px 15px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+    .nav-tab:hover { color: var(--text); background: var(--surface-alt); }
+    .nav-tab.active { color: var(--accent-text); background: var(--accent); }
+    .nav-tab.staff-tab { color: var(--warn); border-color: rgba(217, 167, 92, 0.35); }
+    .nav-tab.staff-tab.active { background: var(--warn); color: var(--accent-text); }
+    .user-box { display: flex; align-items: center; gap: 10px; }
+    .tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 600; background: var(--surface-alt); border: 1px solid var(--border); color: var(--accent-strong); }
+    .tag-staff { border-color: rgba(217, 167, 92, 0.5); color: var(--warn); background: rgba(217, 167, 92, 0.1); }
+    main { max-width: 1080px; width: 100%; margin: 26px auto; padding: 0 18px; flex: 1; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; }
+    .seg-control { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; padding: 3px; background: var(--bg); gap: 3px; }
+    .seg-btn { padding: 8px 16px; border: none; border-radius: 7px; background: transparent; color: var(--text-dim); font-size: 13.5px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+    .seg-btn:hover { color: var(--text); background: var(--surface); }
+    .seg-btn.active { background: var(--accent); color: var(--accent-text); }
+    .input-sm { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 9px; font-size: 13.5px; min-width: 240px; }
+    .input-sm:focus { outline: none; border-color: var(--accent); }
+       .list-stack { display: flex; flex-direction: column; gap: 18px; }
+    .mod-row { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; cursor: pointer; transition: transform 0.2s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease; }
+    .mod-row:hover { background: var(--surface-alt); border-color: #4a5060; transform: translateY(-4px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+    .mod-preview { width: 204px; height: 115px; background: #0e0f12; flex-shrink: 0; border-right: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
+    .mod-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .mod-body { padding: 14px 18px; display: flex; flex-direction: column; justify-content: center; flex: 1; gap: 5px; }
+    .mod-head { display: flex; align-items: baseline; gap: 9px; }
+    .mod-pos { font-weight: 700; font-size: 15px; color: var(--accent-strong); }
+    .mod-name { font-weight: 700; font-size: 16.5px; }
+    .mod-sub { color: var(--text-dim); font-size: 13.5px; }
+    .mod-sub strong { color: var(--text); }
+    .mod-pts { font-size: 12.5px; color: var(--accent); font-weight: 600; }
+    .btn { background: var(--accent); color: var(--accent-text); border: 1px solid var(--accent); padding: 10px 18px; border-radius: 9px; font-weight: 600; font-size: 14px; cursor: pointer; transition: 0.15s; }
+    .btn:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+    .btn-ghost { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--accent); background: #2a2e38; }
+    .btn-ok { background: var(--ok); color: #101512; border-color: var(--ok); }
+    .btn-danger { background: rgba(209, 113, 113, 0.1); color: var(--danger); border-color: rgba(209, 113, 113, 0.35); }
+    .btn-sm { padding: 7px 14px; font-size: 13px; border-radius: 8px; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; margin-bottom: 18px; }
+    .panel h2, .panel h3 { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; margin-bottom: 6px; font-size: 12.5px; color: var(--text-dim); font-weight: 600; }
+    .control { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 9px; font-size: 14px; }
+    .control:focus { outline: none; border-color: var(--accent); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0 10px; }
+    th { padding: 10px 16px; text-align: left; color: var(--text-dim); font-size: 11.5px; text-transform: uppercase; }
+    td { padding: 16px 16px; text-align: left; background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    td:first-child { border-left: 1px solid var(--border); border-radius: 10px 0 0 10px; }
+    td:last-child { border-right: 1px solid var(--border); border-radius: 0 10px 10px 0; }
+    tbody tr { transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: pointer; }
+    tbody tr:hover { transform: translateY(-4px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
+    tbody tr:hover td { background: var(--surface-alt); border-color: #4a5060; }
+    .player-link { cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+    .player-link:hover { text-decoration: underline; color: var(--accent-strong); }
+    .backdrop { position: fixed; inset: 0; background: rgba(10, 11, 14, 0.78); display: none; align-items: center; justify-content: center; z-index: 200; padding: 18px; }
+    .backdrop.open { display: flex; }
+    .dialog { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; max-width: 630px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .dialog-head h2 { font-size: 17px; }
+    .x-btn { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; color: var(--text-dim); width: 32px; height: 32px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .x-btn:hover { color: var(--text); border-color: var(--accent); }
+    .victor-tag { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border); padding: 5px 10px; border-radius: 7px; font-size: 12.5px; margin: 4px 5px 0 0; }
+    .victor-tag a { color: var(--accent-strong); text-decoration: underline; }
+    .muted-center { text-align: center; padding: 38px 18px; color: var(--text-dim); }
+    footer { border-top: 1px solid var(--border); padding: 16px; text-align: center; font-size: 12.5px; color: var(--text-dim); background: var(--surface); }
+
+    /* Large Profile Dialog */
+    .profile-dialog { max-width: 780px; padding: 0; overflow: hidden; }
+    .profile-banner { height: 112px; background: linear-gradient(135deg, #272b36 0%, #181a20 100%); border-bottom: 1px solid var(--border); position: relative; }
+    .profile-banner .x-btn { position: absolute; top: 14px; right: 14px; z-index: 2; }
+    .profile-content { padding: 0 28px 28px 28px; }
+    .profile-top { display: flex; align-items: flex-end; gap: 18px; margin-top: -38px; margin-bottom: 18px; position: relative; z-index: 1; }
+    .profile-avatar { width: 82px; height: 82px; border-radius: 16px; background: var(--surface-alt); border: 4px solid var(--surface); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; color: var(--accent-strong); flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
+    .profile-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 4px; }
+    .profile-name-row h2 { font-size: 24px; font-weight: 800; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .stat-label { font-size: 11px; text-transform: uppercase; color: var(--text-dim); font-weight: 700; letter-spacing: 0.4px; }
+    .stat-val { font-size: 16px; font-weight: 700; color: var(--accent-strong); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .completed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .completed-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+    @media (max-width: 640px) {
+      .mod-row { flex-direction: column; }
+      .mod-preview { width: 100%; height: 170px; }
+      .row-2 { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .completed-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="nav-wrap">
+    <div class="brand" onclick="switchPage('list')">GRANNY GLOBAL LIST <span>// GGL</span></div>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-page="list" onclick="switchPage('list')">List</button>
+      <button class="nav-tab" data-page="igl" onclick="switchPage('igl')">Impossible List</button>
+      <button class="nav-tab" data-page="gcl" onclick="switchPage('gcl')">Challenges List</button>
+      <button class="nav-tab" data-page="leaderboard" onclick="switchPage('leaderboard')">Leaderboard</button>
+      <button class="nav-tab" data-page="submit" onclick="switchPage('submit')">Submit a Run</button>
+      <button class="nav-tab" id="nav-profile" data-page="profile" style="display:none;" onclick="switchPage('profile')">My Profile</button>
+      <button class="nav-tab staff-tab" id="nav-staff" data-page="staff" style="display:none;" onclick="switchPage('staff')">Staff Tools</button>
+    </nav>
+    <div class="user-box" id="user-area">
+      <button class="btn btn-sm" onclick="openAuthModal()">Login / Register</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 1. MAIN / UNLIMITED LIST -->
+  <section id="page-list" class="page active">
+    <div class="toolbar">
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <div class="seg-control">
+          <button class="seg-btn active" id="btn-mode-main" onclick="setListMode('main')">Main List</button>
+          <button class="seg-btn" id="btn-mode-unlimited" onclick="setListMode('unlimited')">Unlimited List</button>
+        </div>
+        <span style="color:var(--text-dim); font-size:13px;" id="list-desc">Standard ruleset &amp; verified completions</span>
+      </div>
+      <input type="text" class="input-sm" id="search-list" placeholder="Filter by mod or creator..." oninput="renderList()" />
+    </div>
+    <div class="list-stack" id="mods-container"><div class="muted-center">Loading list...</div></div>
+  </section>
+
+  <!-- 2. IMPOSSIBLE GRANNY LIST (IGL) -->
+  <section id="page-igl" class="page">
+    <div class="toolbar">
+      <div>
+        <div style="font-weight:700; font-size:15px;">Impossible Granny List (IGL)</div>
+        <div style="color:var(--text-dim); font-size:13px;">Unverified, theoretical, or humanly impossible Granny mods</div>
+      </div>
+      <input type="text" class="input-sm" id="search-igl" placeholder="Filter impossible list..." oninput="renderIGL()" />
+    </div>
+    <div class="list-stack" id="igl-container"><div class="muted-center">Loading Impossible List...</div></div>
+  </section>
+  
+    <!-- 2.5 GRANNY CHALLENGES LIST (GCL) -->
+  <section id="page-gcl" class="page">
+    <div class="toolbar">
+      <div>
+        <div style="font-weight:700; font-size:15px;">Granny Challenges List (GCL)</div>
+        <div style="color:var(--text-dim); font-size:13px;">Custom challenge runs, restrictions, and special Granny modes</div>
+      </div>
+      <input type="text" class="input-sm" id="search-gcl" placeholder="Filter challenges list..." oninput="renderGCL()" />
+    </div>
+    <div class="list-stack" id="gcl-container"><div class="muted-center">Loading Challenges List...</div></div>
+  </section>
+
+
+  <!-- 3. LEADERBOARD -->
+   <section id="page-leaderboard" class="page">
+    <div class="toolbar">
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <div class="seg-control">
+          <button class="seg-btn active" id="btn-lb-main" onclick="setLeaderboardMode('main')">Main List</button>
+          <button class="seg-btn" id="btn-lb-unlimited" onclick="setLeaderboardMode('unlimited')">Unlimited (Main + Unlim)</button>
+          <button class="seg-btn" id="btn-lb-gcl" onclick="setLeaderboardMode('gcl')">Challenges (GCL)</button>
+        </div>
+        <span style="color:var(--text-dim); font-size:13px;" id="lb-desc">Points from Main List completions only</span>
+      </div>
+    </div>
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <table>
+        <thead>
+          <tr><th style="width:70px;">#</th><th>Player</th><th>Completed</th><th style="width:120px; text-align:right;">Points</th></tr>
+        </thead>
+        <tbody id="leaderboard-body"><tr><td colspan="4" class="muted-center">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+
+  <!-- 4. SUBMIT A RUN -->
+  <section id="page-submit" class="page">
+    <div class="panel" style="max-width:580px; margin:0 auto;">
+      <h2>Submit a Run</h2>
+      <p style="color:var(--text-dim); font-size:13.5px; margin-bottom:16px;">Submit your completion video for staff verification.</p>
+      <div id="submit-auth-warning" style="background:var(--surface-alt); border:1px solid var(--border); border-left:3px solid var(--accent); padding:12px 14px; border-radius:9px; margin-bottom:16px; display:none; font-size:13.5px;">
+        You must be logged in to submit a run. <a href="#" onclick="openAuthModal(); return false;" style="text-decoration:underline; font-weight:600; color:var(--accent-strong);">Login or Register</a>
+      </div>
+      <form id="submit-form" onsubmit="handleRunSubmit(event)">
+        <div class="field">
+          <label>Select Mod (Main / Unlimited)</label>
+          <select class="control" id="submit-mod-select" required></select>
+        </div>
+        <div class="field">
+          <label>Video Proof URL (YouTube / Google Drive)</label>
+          <input type="url" class="control" id="submit-video" placeholder="https://www.youtube.com/watch?v=..." required />
+        </div>
+        <div class="field">
+          <label>Notes / Preset / Raw Footage Link (Optional)</label>
+          <input type="text" class="control" id="submit-notes" placeholder="e.g. Extreme preset, 60 FPS, raw footage link..." />
+        </div>
+        <button type="submit" class="btn" style="width:100%;">Submit Record</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 5. MY PROFILE -->
+    <section id="page-profile" class="page">
+    <div class="row-2">
+      <div class="panel">
+        <h2>Customize Profile</h2>
+        <form onsubmit="handleSaveProfile(event)">
+          <div class="field">
+            <label>Nickname</label>
+            <input type="text" class="control" id="prof-username" maxlength="28" required />
+          </div>
+          <div class="field">
+            <label>Country Flag</label>
+            <select class="control" id="prof-country"></select>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Avatar (auto-resized to 200x200)</label>
+              <input type="file" class="control" id="prof-avatar-file" accept="image/*" style="padding:7px;" />
+            </div>
+            <div class="field">
+              <label>Banner (auto-resized to 800x220)</label>
+              <input type="file" class="control" id="prof-banner-file" accept="image/*" style="padding:7px;" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Profile Bio / Description (max 250 chars)</label>
+            <textarea class="control" id="prof-bio" rows="3" maxlength="250" placeholder="Tell others about yourself..."></textarea>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button type="submit" class="btn" style="flex:1;">Save Profile</button>
+            <button type="button" class="btn btn-ghost" onclick="clearProfileMedia()">Reset Images</button>
+          </div>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>My Stats &amp; Completed Mods</h2>
+        <div id="my-profile-preview"></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 6. STAFF TOOLS -->
+  <section id="page-staff" class="page">
+    <div class="toolbar">
+      <div class="seg-control">
+        <button class="seg-btn active" id="tab-staff-subs" onclick="switchStaffTab('subs')">Pending Runs (<span id="pending-count">0</span>)</button>
+        <button class="seg-btn" id="tab-staff-mods" onclick="switchStaffTab('mods')">Manage Mods</button>
+        <button class="seg-btn" id="tab-staff-users" onclick="switchStaffTab('users')">Manage Staff</button>
+      </div>
+    </div>
+
+    <div id="staff-panel-subs" class="panel">
+      <h3>Pending Record Submissions</h3>
+      <div id="pending-runs-list"></div>
+    </div>
+
+    <div id="staff-panel-mods" style="display:none;">
+      <div class="panel">
+        <h3 id="mod-form-title">Add New Mod to List</h3>
+        <form id="mod-form" onsubmit="handleSaveMod(event)">
+          <input type="hidden" id="edit-mod-id" />
+          <div class="row-2">
+            <div class="field">
+              <label>Mod Name</label>
+              <input type="text" class="control" id="mod-name" placeholder="e.g. Granny Nightmare" required />
+            </div>
+            <div class="field">
+              <label>List Category</label>
+              <select class="control" id="mod-category" required>
+                <option value="main">Main List</option>
+                <option value="unlimited">Unlimited List</option>
+                <option value="igl">Impossible Granny List (IGL)</option>
+               <option value="gcl">Granny Challenges List (GCL)</option>
+
+              </select>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Rank (# Position)</label>
+              <input type="number" class="control" id="mod-rank" min="1" placeholder="1" required />
+            </div>
+            <div class="field">
+              <label>Creator(s)</label>
+              <input type="text" class="control" id="mod-creator" placeholder="Mod Author" required />
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Verifier (or "Unverified" for IGL)</label>
+              <input type="text" class="control" id="mod-verifier" placeholder="Verifier Nickname" required />
+            </div>
+            <div class="field">
+              <label>Verification / Showcase YouTube URL</label>
+              <input type="url" class="control" id="mod-video" placeholder="https://youtu.be/..." required />
+            </div>
+          </div>
+          <div class="field">
+            <label>Download / Description Link (Optional)</label>
+            <input type="text" class="control" id="mod-desc" placeholder="Preset details, version, or download link..." />
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button type="submit" class="btn">Save Mod</button>
+            <button type="button" class="btn btn-ghost" id="cancel-edit-btn" style="display:none;" onclick="resetModForm()">Cancel Edit</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h3>All Existing Mods</h3>
+        <div id="staff-mods-list"></div>
+      </div>
+    </div>
+
+    <div id="staff-panel-users" class="panel" style="display:none;">
+      <h3>Users &amp; Staff Permissions</h3>
+      <p style="color:var(--text-dim); font-size:13px; margin-bottom:14px;">Grant or revoke Staff Tools access for registered players.</p>
+      <div id="staff-users-list"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Granny Global List &mdash; Independent Community Ranking
+</footer>
+
+<!-- MOD DETAILS MODAL -->
+<div class="backdrop" id="mod-modal" onclick="if(event.target===this) closeModal('mod-modal')">
+  <div class="dialog">
+    <div class="dialog-head">
+      <h2 id="modal-mod-title">Mod Details</h2>
+      <button class="x-btn" onclick="closeModal('mod-modal')">&times;</button>
+    </div>
+    <div id="modal-mod-body"></div>
+  </div>
+</div>
+
+<!-- PUBLIC PLAYER PROFILE MODAL -->
+<div class="backdrop" id="player-modal" onclick="if(event.target===this) closeModal('player-modal')">
+  <div class="dialog profile-dialog">
+    <div id="modal-player-body"></div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="backdrop" id="auth-modal" onclick="if(event.target===this) closeModal('auth-modal')">
+  <div class="dialog" style="max-width:410px;">
+    <div class="dialog-head">
+      <h2 id="auth-title">Login</h2>
+      <button class="x-btn" onclick="closeModal('auth-modal')">&times;</button>
+    </div>
+    <div class="seg-control" style="width:100%; margin-bottom:16px;">
+      <button class="seg-btn active" style="flex:1;" id="tab-login" onclick="setAuthMode('login')">Login</button>
+      <button class="seg-btn" style="flex:1;" id="tab-register" onclick="setAuthMode('register')">Register</button>
+    </div>
+    <form onsubmit="handleAuthSubmit(event)">
+      <div class="field" id="auth-username-group" style="display:none;">
+        <label>Player Nickname</label>
+        <input type="text" class="control" id="auth-username" placeholder="Your nickname" />
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" class="control" id="auth-email" placeholder="you@example.com" required />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" class="control" id="auth-password" placeholder="Min 6 characters" minlength="6" required />
+      </div>
+      <p id="auth-error" style="color:var(--danger); font-size:13px; margin-bottom:12px;"></p>
+      <button type="submit" class="btn" style="width:100%;" id="auth-submit-btn">Login</button>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDjY73cWgpukSOF7EzCb8jJfX038JvrSqA",
+    authDomain: "granny-global-list.firebaseapp.com",
+    projectId: "granny-global-list",
+    storageBucket: "granny-global-list.firebasestorage.app",
+    messagingSenderId: "331714785235",
+    appId: "1:331714785235:web:86106832d8dd8977724926",
+    measurementId: "G-TRCZQ144CF"
+  };
+
+  const COUNTRIES = [
+    { code: "", label: "No Flag" },
+    { code: "ru", label: "Russia" },
+    { code: "ua", label: "Ukraine" },
+    { code: "by", label: "Belarus" },
+    { code: "us", label: "USA" },
+    { code: "vn", label: "Vietnam" },
+    { code: "pl", label: "Poland" },
+    { code: "ro", label: "Romania" },
+    { code: "rs", label: "Serbia" },
+    { code: "ca", label: "Canada" },
+    { code: "ga", label: "Gabon" },
+    { code: "de", label: "Germany" },
+    { code: "gb", label: "United Kingdom" },
+    { code: "fr", label: "France" },
+    { code: "es", label: "Spain" },
+    { code: "it", label: "Italy" },
+    { code: "fi", label: "Finland" },
+    { code: "se", label: "Sweden" },
+    { code: "cz", label: "Czechia" },
+    { code: "bg", label: "Bulgaria" },
+    { code: "kz", label: "Kazakhstan" }
+  ];
+
+  function renderFlag(code, size = 20) {
+    if (!code) return '';
+    const clean = code.toLowerCase().trim();
+    if (clean.length !== 2) return '';
+    return `<img src="https://flagcdn.com/w40/${clean}.png" alt="${clean}" style="width:${size}px; height:auto; border-radius:3px; vertical-align:middle; box-shadow:0 1px 3px rgba(0,0,0,0.4);" />`;
+  }
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  let currentUser = null;
+  let currentUserProfile = null;
+  let allMods = [];
+  let approvedRuns = [];
+  let pendingRuns = [];
+  let allUsers = [];
+    let currentListMode = 'main';
+  let currentLbMode = 'main';
+  let authMode = 'login';
+
+  window.setLeaderboardMode = (mode) => {
+    currentLbMode = mode;
+    ['main', 'unlimited', 'gcl'].forEach(m => {
+      document.getElementById(`btn-lb-${m}`).classList.toggle('active', m === mode);
+    });
+    const descs = {
+      main: 'Points from Main List completions only',
+      unlimited: 'Combined points from both Main List and Unlimited List',
+      gcl: 'Separate points ranking for Granny Challenges List (GCL)'
+    };
+    document.getElementById('lb-desc').textContent = descs[mode];
+    renderLeaderboard();
+  };
+
+
+  const countrySelect = document.getElementById('prof-country');
+  countrySelect.innerHTML = COUNTRIES.map(c => `<option value="${c.code}">${c.label}</option>`).join('');
+
+  function calculatePoints(rank) {
+    if (!rank || rank < 1) return 0;
+    return Math.max(5, Math.round(350 * Math.pow(0.965, rank - 1) * 10) / 10);
+  }
+
+  function getYoutubeId(url) {
+    if (!url) return null;
+    const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/))([a-zA-Z0-9_-]{11})/);
+    return match ? match[1] : null;
+  }
+
+  function getThumbUrl(url) {
+    const id = getYoutubeId(url);
+    return id ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : '';
+  }
+
+  window.switchPage = function(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+    document.getElementById(`page-${pageId}`).classList.add('active');
+    const activeBtn = document.querySelector(`.nav-tab[data-page="${pageId}"]`);
+    if (activeBtn) activeBtn.classList.add('active');
+
+    if (pageId === 'submit') {
+      document.getElementById('submit-auth-warning').style.display = currentUser ? 'none' : 'block';
+    }
+    if (pageId === 'profile' && currentUserProfile) {
+      renderMyProfile();
+    }
+  };
+
+  window.setListMode = function(mode) {
+    currentListMode = mode;
+    document.getElementById('btn-mode-main').classList.toggle('active', mode === 'main');
+    document.getElementById('btn-mode-unlimited').classList.toggle('active', mode === 'unlimited');
+    document.getElementById('list-desc').textContent = mode === 'main'
+      ? 'Standard ruleset & verified completions'
+      : 'Unlimited ruleset (FPS uncap, extra presets, custom tweaks)';
+    renderList();
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    if (user) {
+      const userRef = doc(db, 'users', user.uid);
+      const snap = await getDoc(userRef);
+      if (snap.exists()) {
+        currentUserProfile = { id: user.uid, ...snap.data() };
+      } else {
+        const usersSnap = await getDocs(collection(db, 'users'));
+        const newProfile = {
+          username: user.email.split('@')[0],
+          email: user.email,
+          isStaff: usersSnap.empty,
+          country: '',
+          bio: ''
+        };
+        await setDoc(userRef, newProfile);
+        currentUserProfile = { id: user.uid, ...newProfile };
+      }
+    } else {
+      currentUserProfile = null;
+    }
+    renderUserHeader();
+    await loadAllData();
+  });
+
+  function renderUserHeader() {
+    const area = document.getElementById('user-area');
+    const staffNav = document.getElementById('nav-staff');
+    const profNav = document.getElementById('nav-profile');
+    if (currentUser && currentUserProfile) {
+      staffNav.style.display = currentUserProfile.isStaff ? 'inline-block' : 'none';
+      profNav.style.display = 'inline-block';
+      area.innerHTML = `
+        <span style="font-weight:600; font-size:13.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;" onclick="switchPage('profile')">${renderFlag(currentUserProfile.country, 18)} ${escapeHtml(currentUserProfile.username)}</span>
+        ${currentUserProfile.isStaff ? '<span class="tag tag-staff">STAFF</span>' : ''}
+        <button class="btn btn-ghost btn-sm" onclick="handleLogout()">Logout</button>
+      `;
+    } else {
+      staffNav.style.display = 'none';
+      profNav.style.display = 'none';
+      area.innerHTML = `<button class="btn btn-sm" onclick="openAuthModal()">Login / Register</button>`;
+    }
+  }
+
+  window.openAuthModal = function() {
+    document.getElementById('auth-error').textContent = '';
+    document.getElementById('auth-modal').classList.add('open');
+  };
+
+  window.closeModal = function(id) {
+    document.getElementById(id).classList.remove('open');
+  };
+
+  window.setAuthMode = function(mode) {
+    authMode = mode;
+    document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+    document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+    document.getElementById('auth-title').textContent = mode === 'login' ? 'Login' : 'Create Account';
+    document.getElementById('auth-username-group').style.display = mode === 'register' ? 'block' : 'none';
+    document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Login' : 'Register';
+  };
+
+  window.handleAuthSubmit = async function(e) {
+    e.preventDefault();
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const username = document.getElementById('auth-username').value.trim();
+    const errEl = document.getElementById('auth-error');
+    errEl.textContent = '';
+
+    try {
+      if (authMode === 'register') {
+        if (!username) { errEl.textContent = 'Please enter a player nickname.'; return; }
+        const usersSnap = await getDocs(collection(db, 'users'));
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await setDoc(doc(db, 'users', cred.user.uid), {
+          username: username,
+          email: email,
+          isStaff: usersSnap.empty,
+          country: '',
+          bio: ''
+        });
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+      closeModal('auth-modal');
+    } catch (err) {
+      errEl.textContent = err.message.replace('Firebase: ', '');
+    }
+  };
+
+  window.handleLogout = async function() {
+    await signOut(auth);
+    switchPage('list');
+  };
+
+  async function loadAllData() {
+    try {
+      const modsSnap = await getDocs(collection(db, 'mods'));
+      allMods = modsSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.rank - b.rank);
+
+      const runsSnap = await getDocs(collection(db, 'runs'));
+      const allRuns = runsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      approvedRuns = allRuns.filter(r => r.status === 'approved');
+      pendingRuns = allRuns.filter(r => r.status === 'pending');
+
+      const usersSnap = await getDocs(collection(db, 'users'));
+      allUsers = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+renderList();
+      renderIGL();
+      renderGCL();
+      renderLeaderboard();
+      populateSubmitDropdown();
+      if (currentUserProfile) renderMyProfile();
+      if (currentUserProfile?.isStaff) renderStaffPanel();
+    } catch (err) {
+      console.error("Error loading data:", err);
+    }
+  }
+
+   function getPlayerCompletedMods(userId, mode = 'unlimited') {
+    const modMap = {}; allMods.forEach(m => modMap[m.id] = m);
+    const list = [];
+    approvedRuns.filter(r => r.userId === userId).forEach(r => {
+      const m = modMap[r.modId];
+      if (!m || m.category === 'igl') return;
+
+      let isMatch = false;
+      if (mode === 'main') isMatch = (m.category === 'main');
+      else if (mode === 'unlimited') isMatch = (m.category === 'main' || m.category === 'unlimited');
+      else if (mode === 'gcl') isMatch = (m.category === 'gcl');
+
+      if (isMatch && !list.some(x => x.id === m.id)) {
+        list.push({ ...m, pts: calculatePoints(m.rank), videoUrl: r.videoUrl });
+      }
+    });
+    return list.sort((a, b) => b.pts - a.pts);
+  }
+
+  function renderMyProfile() {
+    if (!currentUserProfile || !currentUser) return;
+    document.getElementById('prof-username').value = currentUserProfile.username || '';
+    document.getElementById('prof-country').value = (currentUserProfile.country || '').length === 2 ? currentUserProfile.country : '';
+    document.getElementById('prof-bio').value = currentUserProfile.bio || '';
+
+    const completed = getPlayerCompletedMods(currentUser.uid);
+    const totalPts = completed.reduce((s, m) => s + m.pts, 0);
+    document.getElementById('my-profile-preview').innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <div style="font-size:18px; font-weight:700; display:flex; align-items:center; gap:8px;">${renderFlag(currentUserProfile.country, 22)} ${escapeHtml(currentUserProfile.username)}</div>
+        <span class="tag mono">${totalPts.toFixed(1)} PTS</span>
+      </div>
+      <div style="background:var(--bg); border:1px solid var(--border); border-radius:9px; padding:12px; color:var(--text-dim); font-size:13.5px; margin-bottom:16px; white-space:pre-wrap;">${currentUserProfile.bio ? escapeHtml(currentUserProfile.bio) : 'No description set yet.'}</div>
+      <div style="font-weight:700; font-size:13.5px; margin-bottom:8px;">Completed Mods (${completed.length})</div>
+      <div>
+        ${completed.length ? completed.map(m => `<span class="victor-tag"><strong>#${m.rank} ${escapeHtml(m.name)}</strong> (${m.category === 'main' ? 'Main' : 'Unlim'} &bull; ${m.pts} pts)</span>`).join('') : '<span style="color:var(--text-dim); font-size:13px;">No verified completions yet.</span>'}
+      </div>
+    `;
+  }
+
+    function compressImage(file, maxWidth, maxHeight, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let w = img.width;
+          let h = img.height;
+          const ratio = Math.min(maxWidth / w, maxHeight / h, 1);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  window.clearProfileMedia = async function() {
+    if (!currentUser || !confirm('Remove custom avatar and banner?')) return;
+    await updateDoc(doc(db, 'users', currentUser.uid), { avatarUrl: '', bannerUrl: '' });
+    currentUserProfile.avatarUrl = '';
+    currentUserProfile.bannerUrl = '';
+    renderMyProfile();
+    alert('Images removed!');
+  };
+
+  window.handleSaveProfile = async function(e) {
+    e.preventDefault();
+    if (!currentUser) return;
+
+    const username = document.getElementById('prof-username').value.trim();
+    const country = document.getElementById('prof-country').value;
+    const bio = document.getElementById('prof-bio').value.trim();
+    if (!username) return;
+
+    const avatarFile = document.getElementById('prof-avatar-file').files[0];
+    const bannerFile = document.getElementById('prof-banner-file').files[0];
+
+    let avatarUrl = currentUserProfile.avatarUrl || '';
+    let bannerUrl = currentUserProfile.bannerUrl || '';
+
+    if (avatarFile) {
+      avatarUrl = await compressImage(avatarFile, 200, 200, 0.82);
+    }
+    if (bannerFile) {
+      bannerUrl = await compressImage(bannerFile, 800, 220, 0.78);
+    }
+
+    await updateDoc(doc(db, 'users', currentUser.uid), { username, country, bio, avatarUrl, bannerUrl });
+    currentUserProfile = { ...currentUserProfile, username, country, bio, avatarUrl, bannerUrl };
+
+    document.getElementById('prof-avatar-file').value = '';
+    document.getElementById('prof-banner-file').value = '';
+    renderUserHeader();
+    await loadAllData();
+    alert('Profile updated!');
+  };
+
+  window.openPlayerProfile = function(userId) {
+    const u = allUsers.find(x => x.id === userId);
+    if (!u) return;
+
+    const allRanked = allUsers.map(usr => ({
+      id: usr.id,
+      pts: getPlayerCompletedMods(usr.id).reduce((s, m) => s + m.pts, 0)
+    })).filter(x => x.pts > 0).sort((a, b) => b.pts - a.pts);
+
+    const rankIdx = allRanked.findIndex(x => x.id === userId);
+    const rankStr = rankIdx !== -1 ? `#${rankIdx + 1}` : 'Unranked';
+    const completed = getPlayerCompletedMods(userId);
+    const totalPts = completed.reduce((s, m) => s + m.pts, 0);
+    const hardest = completed.length ? `#${completed[0].rank} ${completed[0].name}` : 'None';
+    const initial = (u.username || '?')[0].toUpperCase();
+
+    const bannerStyle = u.bannerUrl
+      ? `background-image: url('${u.bannerUrl}'); background-size: cover; background-position: center;`
+      : '';
+
+    const avatarInner = u.avatarUrl
+      ? `<img src="${u.avatarUrl}" alt="avatar" style="width:100%; height:100%; object-fit:cover; border-radius:12px;" />`
+      : escapeHtml(initial);
+
+    document.getElementById('modal-player-body').innerHTML = `
+      <div class="profile-banner" style="${bannerStyle}">
+        <button class="x-btn" onclick="closeModal('player-modal')">&times;</button>
+      </div>
+      <div class="profile-content">
+        <div class="profile-top">
+          <div class="profile-avatar">${avatarInner}</div>
+          <div class="profile-name-row">
+            ${renderFlag(u.country, 24)}
+            <h2>${escapeHtml(u.username)}</h2>
+            ${u.isStaff ? '<span class="tag tag-staff">STAFF</span>' : ''}
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Global Rank</div><div class="stat-val mono">${rankStr}</div></div>
+          <div class="stat-card"><div class="stat-label">Total Points</div><div class="stat-val mono">${totalPts.toFixed(1)}</div></div>
+          <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-val mono">${completed.length} mods</div></div>
+          <div class="stat-card"><div class="stat-label">Hardest Mod</div><div class="stat-val" title="${escapeHtml(hardest)}">${escapeHtml(hardest)}</div></div>
+        </div>
+
+        <div style="margin-bottom:20px;">
+          <div class="stat-label" style="margin-bottom:6px;">About Player</div>
+          <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px; color:var(--text-dim); font-size:13.5px; white-space:pre-wrap; line-height:1.55;">${u.bio ? escapeHtml(u.bio) : 'This player has not written a bio yet.'}</div>
+        </div>
+
+        <div>
+          <div class="stat-label" style="margin-bottom:10px;">Completed Mods (${completed.length})</div>
+          ${completed.length ? `
+            <div class="completed-grid">
+              ${completed.map(m => `
+                <div class="completed-card">
+                  <div>
+                    <div style="font-weight:700; font-size:14px;"><span class="mono" style="color:var(--accent-strong);">#${m.rank}</span> ${escapeHtml(m.name)}</div>
+                    <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">${m.category === 'main' ? 'Main List' : 'Unlimited'} &bull; <span class="mono">${m.pts} pts</span></div>
+                  </div>
+                  <a href="${escapeHtml(m.videoUrl)}" target="_blank" class="btn btn-ghost btn-sm">Video</a>
+                </div>
+              `).join('')}
+            </div>
+          ` : '<div style="color:var(--text-dim); font-size:13px;">No completed mods yet.</div>'}
+        </div>
+      </div>
+    `;
+    document.getElementById('player-modal').classList.add('open');
+  };
+
+  window.renderList = function() {
+    const container = document.getElementById('mods-container');
+    const search = document.getElementById('search-list').value.toLowerCase();
+    const filtered = allMods.filter(m =>
+      m.category === currentListMode &&
+      (m.name.toLowerCase().includes(search) || m.creator.toLowerCase().includes(search))
+    );
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="muted-center">No mods in ${currentListMode === 'main' ? 'Main' : 'Unlimited'} List yet.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(mod => {
+      const thumb = getThumbUrl(mod.videoUrl);
+      const pts = calculatePoints(mod.rank);
+      return `
+        <div class="mod-row" onclick="openModDetails('${mod.id}')">
+          <div class="mod-preview">
+            ${thumb ? `<img src="${thumb}" alt="${escapeHtml(mod.name)}" />` : '<span style="color:var(--text-dim);font-size:12.5px;">No Preview</span>'}
+          </div>
+          <div class="mod-body">
+            <div class="mod-head">
+              <span class="mod-pos mono">#${mod.rank}</span>
+              <span class="mod-name">${escapeHtml(mod.name)}</span>
+            </div>
+            <div class="mod-sub">Created by <strong>${escapeHtml(mod.creator)}</strong> &middot; Verified by <strong>${escapeHtml(mod.verifier)}</strong></div>
+            <div class="mod-pts mono">${pts} pts</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  window.renderIGL = function() {
+    const container = document.getElementById('igl-container');
+    const search = document.getElementById('search-igl').value.toLowerCase();
+    const filtered = allMods.filter(m =>
+      m.category === 'igl' &&
+      (m.name.toLowerCase().includes(search) || m.creator.toLowerCase().includes(search))
+    );
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="muted-center">No mods in Impossible Granny List yet.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(mod => {
+      const thumb = getThumbUrl(mod.videoUrl);
+      return `
+        <div class="mod-row" onclick="openModDetails('${mod.id}')">
+          <div class="mod-preview">
+            ${thumb ? `<img src="${thumb}" alt="${escapeHtml(mod.name)}" />` : '<span style="color:var(--text-dim);font-size:12.5px;">No Preview</span>'}
+          </div>
+          <div class="mod-body">
+            <div class="mod-head">
+              <span class="mod-pos mono">#${mod.rank}</span>
+              <span class="mod-name">${escapeHtml(mod.name)}</span>
+            </div>
+            <div class="mod-sub">Created by <strong>${escapeHtml(mod.creator)}</strong> &middot; Status: <strong>${escapeHtml(mod.verifier || 'Unverified')}</strong></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+  window.renderGCL = () => {
+    const c = document.getElementById('gcl-container'), q = document.getElementById('search-gcl').value.toLowerCase();
+    const list = allMods.filter(m => m.category === 'gcl' && (m.name.toLowerCase().includes(q) || m.creator.toLowerCase().includes(q)));
+    if (!list.length) { c.innerHTML = `<div class="muted-center">No challenges in Granny Challenges List yet.</div>`; return; }
+    c.innerHTML = list.map(m => `
+      <div class="mod-row" onclick="openModDetails('${m.id}')">
+        <div class="mod-preview">${getThumbUrl(m.videoUrl) ? `<img src="${getThumbUrl(m.videoUrl)}"/>` : '<span style="color:var(--text-dim);">No Preview</span>'}</div>
+        <div class="mod-body">
+          <div class="mod-head"><span class="mod-pos mono">#${m.rank}</span><span class="mod-name">${escapeHtml(m.name)}</span></div>
+          <div class="mod-sub">Created by <strong>${escapeHtml(m.creator)}</strong> &middot; Verified by <strong>${escapeHtml(m.verifier || 'Unverified')}</strong></div>
+          <div class="mod-pts mono">${calculatePoints(m.rank)} pts</div>
+        </div>
+      </div>`).join('');
+  };
+
+  window.openModDetails = function(modId) {
+    const mod = allMods.find(m => m.id === modId);
+    if (!mod) return;
+
+    const ytId = getYoutubeId(mod.videoUrl);
+    const modRecords = approvedRuns.filter(r => r.modId === mod.id);
+    const pts = mod.category !== 'igl' ? calculatePoints(mod.rank) : 0;
+    const userMap = {};
+    allUsers.forEach(u => { userMap[u.id] = u; });
+
+    document.getElementById('modal-mod-title').textContent = `#${mod.rank} — ${mod.name}`;
+    document.getElementById('modal-mod-body').innerHTML = `
+      ${ytId ? `<div style="position:relative;padding-bottom:56.25%;height:0;margin-bottom:16px;border:1px solid var(--border);border-radius:10px;overflow:hidden;"><iframe src="https://www.youtube.com/embed/${ytId}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div>` : ''}
+      <p style="margin-bottom:7px;"><strong>List:</strong> ${mod.category === 'main' ? 'Main List' : mod.category === 'unlimited' ? 'Unlimited List' : 'Impossible Granny List'}</p>
+      <p style="margin-bottom:7px;"><strong>Creator:</strong> ${escapeHtml(mod.creator)}</p>
+      <p style="margin-bottom:7px;"><strong>Verifier:</strong> ${escapeHtml(mod.verifier)}</p>
+      ${pts ? `<p style="margin-bottom:7px;"><strong>Points:</strong> <span class="mono" style="color:var(--accent-strong); font-weight:700;">${pts} pts</span></p>` : ''}
+      ${mod.description ? `<p style="margin-bottom:12px; color:var(--text-dim);">${escapeHtml(mod.description)}</p>` : ''}
+      <a href="${escapeHtml(mod.videoUrl)}" target="_blank" class="btn btn-ghost btn-sm" style="display:inline-block;">Open Video Link</a>
+      ${mod.category !== 'igl' ? `
+        <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+        <div style="font-weight:700; font-size:14px; margin-bottom:8px;">Verified Victors (${modRecords.length})</div>
+        <div>
+          ${modRecords.length ? modRecords.map(r => {
+            const u = userMap[r.userId];
+            return `
+              <span class="victor-tag">
+                ${u ? renderFlag(u.country, 15) : ''}
+                <strong style="cursor:pointer;" onclick="closeModal('mod-modal'); openPlayerProfile('${r.userId}')">${escapeHtml(u ? u.username : r.username)}</strong>
+                <a href="${escapeHtml(r.videoUrl)}" target="_blank">video</a>
+              </span>
+            `;
+          }).join('') : '<span style="color:var(--text-dim); font-size:13px;">No additional completions recorded yet.</span>'}
+        </div>
+      ` : ''}
+    `;
+    document.getElementById('mod-modal').classList.add('open');
+  };
+
+    function renderLeaderboard() {
+    const tbody = document.getElementById('leaderboard-body');
+    const ranked = allUsers.map(u => {
+      const completed = getPlayerCompletedMods(u.id, currentLbMode);
+      return { ...u, completed, points: completed.reduce((s, m) => s + m.pts, 0) };
+    }).filter(p => p.points > 0).sort((a, b) => b.points - a.points);
+
+    if (!ranked.length) {
+      const names = { main: 'Main List', unlimited: 'Main & Unlimited', gcl: 'Challenges (GCL)' };
+      tbody.innerHTML = `<tr><td colspan="4" class="muted-center">No ranked players in ${names[currentLbMode]} yet.</td></tr>`;
+      return;
+    }
+
+      tbody.innerHTML = ranked.map((p, i) => {
+      const top5 = p.completed.slice(0, 5).map(c => `${escapeHtml(c.name)} (${c.category === 'main' ? 'Main' : c.category === 'unlimited' ? 'Unlim' : 'GCL'})`).join(', ');
+      const suffix = p.completed.length > 5 ? '...' : '';
+      return `
+        <tr onclick="openPlayerProfile('${p.id}')">
+          <td class="mono" style="font-weight:700;">#${i + 1}</td>
+          <td><span class="player-link">${renderFlag(p.country, 18)} <span>${escapeHtml(p.username)}</span></span></td>
+          <td style="color:var(--text-dim); font-size:13px;">${top5}${suffix}</td>
+          <td class="mono" style="text-align:right; font-weight:700;">${p.points.toFixed(1)}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  function populateSubmitDropdown() {
+    const sel = document.getElementById('submit-mod-select');
+    const list = allMods.filter(m => m.category === 'main' || m.category === 'unlimited' || m.category === 'gcl');
+    sel.innerHTML = list.length ? list.map(m => {
+      const tag = m.category === 'main' ? 'Main' : m.category === 'unlimited' ? 'Unlimited' : 'GCL';
+      return `<option value="${m.id}">[#${m.rank} ${tag}] ${escapeHtml(m.name)}</option>`;
+    }).join('') : `<option value="">No mods yet</option>`;
+  }
+
+
+  window.handleRunSubmit = async function(e) {
+    e.preventDefault();
+    if (!currentUser || !currentUserProfile) {
+      openAuthModal();
+      return;
+    }
+    const modId = document.getElementById('submit-mod-select').value;
+    const videoUrl = document.getElementById('submit-video').value.trim();
+    const notes = document.getElementById('submit-notes').value.trim();
+    const mod = allMods.find(m => m.id === modId);
+    if (!mod) return;
+
+    await addDoc(collection(db, 'runs'), {
+      userId: currentUser.uid,
+      username: currentUserProfile.username,
+      modId: mod.id,
+      modName: mod.name,
+      modCategory: mod.category,
+      videoUrl,
+      notes,
+      status: 'pending',
+      createdAt: Date.now()
+    });
+
+    document.getElementById('submit-form').reset();
+    alert('Run submitted! Staff will review it soon.');
+    await loadAllData();
+  };
+
+  window.switchStaffTab = function(tab) {
+    ['subs', 'mods', 'users'].forEach(t => {
+      document.getElementById(`tab-staff-${t}`).classList.toggle('active', t === tab);
+      document.getElementById(`staff-panel-${t}`).style.display = t === tab ? 'block' : 'none';
+    });
+  };
+
+  function renderStaffPanel() {
+    document.getElementById('pending-count').textContent = pendingRuns.length;
+
+    const subsEl = document.getElementById('pending-runs-list');
+    if (pendingRuns.length === 0) {
+      subsEl.innerHTML = `<p style="color:var(--text-dim);">No pending runs right now.</p>`;
+    } else {
+      subsEl.innerHTML = pendingRuns.map(r => `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:12px 0; border-bottom:1px solid var(--border);">
+          <div>
+            <strong>${escapeHtml(r.username)}</strong> beat <strong>${escapeHtml(r.modName)}</strong> (${r.modCategory})
+            <div style="font-size:12.5px; color:var(--text-dim); margin-top:4px;">
+              <a href="${escapeHtml(r.videoUrl)}" target="_blank" style="color:var(--accent-strong); text-decoration:underline;">Watch Proof</a>
+              ${r.notes ? ` &middot; Notes: ${escapeHtml(r.notes)}` : ''}
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-ok btn-sm" onclick="approveRun('${r.id}')">Approve</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectRun('${r.id}')">Reject</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const modsEl = document.getElementById('staff-mods-list');
+    if (allMods.length === 0) {
+      modsEl.innerHTML = `<p style="color:var(--text-dim);">No mods added yet.</p>`;
+    } else {
+      modsEl.innerHTML = allMods.map(m => `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:10px 0; border-bottom:1px solid var(--border);">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="tag">${m.category.toUpperCase()}</span>
+            <strong class="mono">#${m.rank}</strong> <strong>${escapeHtml(m.name)}</strong>
+            <span style="color:var(--text-dim); font-size:12.5px;">by ${escapeHtml(m.creator)}</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-ghost btn-sm" onclick="editMod('${m.id}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteMod('${m.id}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const usersEl = document.getElementById('staff-users-list');
+    usersEl.innerHTML = allUsers.map(u => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
+        <div style="display:flex; align-items:center; gap:8px;">
+          ${renderFlag(u.country, 18)}
+          <strong>${escapeHtml(u.username)}</strong>
+          ${u.isStaff ? '<span class="tag tag-staff">STAFF</span>' : ''}
+        </div>
+        ${u.id !== currentUser.uid ? `
+          <button class="btn btn-ghost btn-sm" onclick="toggleUserStaff('${u.id}', ${!u.isStaff})">
+            ${u.isStaff ? 'Remove Staff' : 'Make Staff'}
+          </button>
+        ` : '<span style="color:var(--text-dim); font-size:12.5px;">You</span>'}
+      </div>
+    `).join('');
+  }
+
+  window.approveRun = async function(runId) {
+    await updateDoc(doc(db, 'runs', runId), { status: 'approved' });
+    await loadAllData();
+  };
+
+  window.rejectRun = async function(runId) {
+    await deleteDoc(doc(db, 'runs', runId));
+    await loadAllData();
+  };
+
+  window.handleSaveMod = async function(e) {
+    e.preventDefault();
+    if (!currentUserProfile?.isStaff) return;
+
+    const editId = document.getElementById('edit-mod-id').value;
+    const modData = {
+      name: document.getElementById('mod-name').value.trim(),
+      category: document.getElementById('mod-category').value,
+      rank: parseInt(document.getElementById('mod-rank').value, 10),
+      creator: document.getElementById('mod-creator').value.trim(),
+      verifier: document.getElementById('mod-verifier').value.trim(),
+      videoUrl: document.getElementById('mod-video').value.trim(),
+      description: document.getElementById('mod-desc').value.trim()
+    };
+
+    if (editId) {
+      await updateDoc(doc(db, 'mods', editId), modData);
+    } else {
+      await addDoc(collection(db, 'mods'), modData);
+    }
+
+    resetModForm();
+    await loadAllData();
+  };
+
+  window.editMod = function(modId) {
+    const m = allMods.find(x => x.id === modId);
+    if (!m) return;
+    document.getElementById('edit-mod-id').value = m.id;
+    document.getElementById('mod-name').value = m.name;
+    document.getElementById('mod-category').value = m.category;
+    document.getElementById('mod-rank').value = m.rank;
+    document.getElementById('mod-creator').value = m.creator;
+    document.getElementById('mod-verifier').value = m.verifier;
+    document.getElementById('mod-video').value = m.videoUrl;
+    document.getElementById('mod-desc').value = m.description || '';
+    document.getElementById('mod-form-title').textContent = `Editing: ${m.name}`;
+    document.getElementById('cancel-edit-btn').style.display = 'inline-block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.resetModForm = function() {
+    document.getElementById('mod-form').reset();
+    document.getElementById('edit-mod-id').value = '';
+    document.getElementById('mod-form-title').textContent = 'Add New Mod to List';
+    document.getElementById('cancel-edit-btn').style.display = 'none';
+  };
+
+  window.deleteMod = async function(modId) {
+    if (!confirm('Delete this mod permanently?')) return;
+    await deleteDoc(doc(db, 'mods', modId));
+    await loadAllData();
+  };
+
+  window.toggleUserStaff = async function(userId, makeStaff) {
+    await updateDoc(doc(db, 'users', userId), { isStaff: makeStaff });
+    await loadAllData();
+  };
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+</script>
+</body>
+</html>
