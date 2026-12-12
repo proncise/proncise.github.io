@@ -309,3 +309,694 @@
     <div class="controls-bar">
       <div>
         <h2 style="font-size:1.15rem; margin-bottom:2px;">Impossible Granny List (IGL)</h2>
+        <span style="color:var(--text-muted); font-size:0.88rem;">Unverified, theoretical, or humanly impossible Granny mods</span>
+      </div>
+      <input type="text" class="search-input" id="search-igl" placeholder="Search impossible mod..." oninput="renderIGL()" />
+    </div>
+    <div class="mods-list" id="igl-container">
+      <div class="empty-state">Loading Impossible List...</div>
+    </div>
+  </section>
+
+  <!-- 3. LEADERBOARD -->
+  <section id="page-leaderboard" class="page">
+    <div class="controls-bar">
+      <div>
+        <h2 style="font-size:1.15rem; margin-bottom:2px;">Player Leaderboard</h2>
+        <span style="color:var(--text-muted); font-size:0.88rem;">Ranked by total points from Main &amp; Unlimited completions</span>
+      </div>
+    </div>
+    <div class="card-box" style="padding:0; overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:70px;">Rank</th>
+            <th>Player</th>
+            <th>Completed Mods</th>
+            <th style="width:120px;">Points</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard-body">
+          <tr><td colspan="4" class="empty-state">Loading leaderboard...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. SUBMIT A RUN -->
+  <section id="page-submit" class="page">
+    <div class="card-box" style="max-width:600px; margin:0 auto;">
+      <h2 style="margin-bottom:8px;">Submit a Run</h2>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:18px;">Submit your completion video for staff verification.</p>
+      
+      <div id="submit-auth-warning" style="background:rgba(230,57,70,0.15); border:1px solid var(--accent); padding:12px; border-radius:8px; margin-bottom:16px; display:none;">
+        You must be logged in to submit a run. <a href="#" onclick="openAuthModal(); return false;" style="text-decoration:underline; font-weight:700;">Login or Register</a>
+      </div>
+
+      <form id="submit-form" onsubmit="handleRunSubmit(event)">
+        <div class="form-group">
+          <label>Select Mod (Main / Unlimited)</label>
+          <select class="form-control" id="submit-mod-select" required></select>
+        </div>
+        <div class="form-group">
+          <label>Video Proof URL (YouTube / Google Drive)</label>
+          <input type="url" class="form-control" id="submit-video" placeholder="https://www.youtube.com/watch?v=..." required />
+        </div>
+        <div class="form-group">
+          <label>Notes / Preset / Raw Footage Link (Optional)</label>
+          <input type="text" class="form-control" id="submit-notes" placeholder="e.g. Extreme preset, 60 FPS, raw footage link..." />
+        </div>
+        <button type="submit" class="btn" style="width:100%;">Submit Record</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 5. STAFF TOOLS -->
+  <section id="page-staff" class="page">
+    <div class="controls-bar">
+      <div class="toggle-group">
+        <button class="toggle-option active" id="tab-staff-subs" onclick="switchStaffTab('subs')">Pending Runs (<span id="pending-count">0</span>)</button>
+        <button class="toggle-option" id="tab-staff-mods" onclick="switchStaffTab('mods')">Manage Mods</button>
+        <button class="toggle-option" id="tab-staff-users" onclick="switchStaffTab('users')">Manage Staff</button>
+      </div>
+    </div>
+
+    <!-- Staff Tab 1: Pending Runs -->
+    <div id="staff-panel-subs" class="card-box">
+      <h3 style="margin-bottom:14px;">Pending Record Submissions</h3>
+      <div id="pending-runs-list"></div>
+    </div>
+
+    <!-- Staff Tab 2: Manage Mods -->
+    <div id="staff-panel-mods" style="display:none;">
+      <div class="card-box">
+        <h3 style="margin-bottom:14px;" id="mod-form-title">Add New Mod to List</h3>
+        <form id="mod-form" onsubmit="handleSaveMod(event)">
+          <input type="hidden" id="edit-mod-id" />
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Mod Name</label>
+              <input type="text" class="form-control" id="mod-name" placeholder="e.g. Granny Nightmare" required />
+            </div>
+            <div class="form-group">
+              <label>List Category</label>
+              <select class="form-control" id="mod-category" required>
+                <option value="main">Main List</option>
+                <option value="unlimited">Unlimited List</option>
+                <option value="igl">Impossible Granny List (IGL)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Rank (# Position)</label>
+              <input type="number" class="form-control" id="mod-rank" min="1" placeholder="1" required />
+            </div>
+            <div class="form-group">
+              <label>Creator(s)</label>
+              <input type="text" class="form-control" id="mod-creator" placeholder="Mod Author" required />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Verifier (or "Unverified" for IGL)</label>
+              <input type="text" class="form-control" id="mod-verifier" placeholder="Verifier Nickname" required />
+            </div>
+            <div class="form-group">
+              <label>Verification / Showcase YouTube URL</label>
+              <input type="url" class="form-control" id="mod-video" placeholder="https://youtu.be/..." required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Download / Description Link (Optional)</label>
+            <input type="text" class="form-control" id="mod-desc" placeholder="Preset details, version, or download link..." />
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button type="submit" class="btn">Save Mod</button>
+            <button type="button" class="btn btn-secondary" id="cancel-edit-btn" style="display:none;" onclick="resetModForm()">Cancel Edit</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card-box">
+        <h3 style="margin-bottom:14px;">All Existing Mods</h3>
+        <div id="staff-mods-list"></div>
+      </div>
+    </div>
+
+    <!-- Staff Tab 3: Manage Staff -->
+    <div id="staff-panel-users" class="card-box" style="display:none;">
+      <h3 style="margin-bottom:6px;">Users &amp; Staff Permissions</h3>
+      <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:14px;">Grant or revoke Staff Tools access for registered users.</p>
+      <div id="staff-users-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- MOD DETAILS MODAL -->
+<div class="modal-backdrop" id="mod-modal" onclick="if(event.target===this) closeModal('mod-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-mod-title">Mod Details</h2>
+      <button class="close-btn" onclick="closeModal('mod-modal')">&times;</button>
+    </div>
+    <div id="modal-mod-body"></div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-backdrop" id="auth-modal" onclick="if(event.target===this) closeModal('auth-modal')">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <h2 id="auth-title">Login</h2>
+      <button class="close-btn" onclick="closeModal('auth-modal')">&times;</button>
+    </div>
+    <div class="toggle-group" style="width:100%; margin-bottom:16px;">
+      <button class="toggle-option active" style="flex:1;" id="tab-login" onclick="setAuthMode('login')">Login</button>
+      <button class="toggle-option" style="flex:1;" id="tab-register" onclick="setAuthMode('register')">Register</button>
+    </div>
+    <form onsubmit="handleAuthSubmit(event)">
+      <div class="form-group" id="auth-username-group" style="display:none;">
+        <label>Player Nickname</label>
+        <input type="text" class="form-control" id="auth-username" placeholder="Your nickname" />
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" class="form-control" id="auth-email" placeholder="you@example.com" required />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" class="form-control" id="auth-password" placeholder="Min 6 characters" minlength="6" required />
+      </div>
+      <p id="auth-error" style="color:var(--accent); font-size:0.85rem; margin-bottom:12px;"></p>
+      <button type="submit" class="btn" style="width:100%;" id="auth-submit-btn">Login</button>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDjY73cWgpukSOF7EzCb8jJfX038JvrSqA",
+    authDomain: "granny-global-list.firebaseapp.com",
+    projectId: "granny-global-list",
+    storageBucket: "granny-global-list.firebasestorage.app",
+    messagingSenderId: "331714785235",
+    appId: "1:331714785235:web:86106832d8dd8977724926",
+    measurementId: "G-TRCZQ144CF"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  let currentUser = null;
+  let currentUserProfile = null;
+  let allMods = [];
+  let approvedRuns = [];
+  let pendingRuns = [];
+  let allUsers = [];
+  let currentListMode = 'main';
+  let authMode = 'login';
+
+  function calculatePoints(rank) {
+    if (!rank || rank < 1) return 0;
+    const pts = 350 * Math.pow(0.965, rank - 1);
+    return Math.max(5, Math.round(pts * 10) / 10);
+  }
+
+  function getYoutubeId(url) {
+    if (!url) return null;
+    const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/))([a-zA-Z0-9_-]{11})/);
+    return match ? match[1] : null;
+  }
+
+  function getThumbUrl(url) {
+    const id = getYoutubeId(url);
+    return id ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : '';
+  }
+
+  window.switchPage = function(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`page-${pageId}`).classList.add('active');
+    const activeBtn = document.querySelector(`.nav-btn[data-page="${pageId}"]`);
+    if (activeBtn) activeBtn.classList.add('active');
+
+    if (pageId === 'submit') {
+      document.getElementById('submit-auth-warning').style.display = currentUser ? 'none' : 'block';
+    }
+  };
+
+  window.setListMode = function(mode) {
+    currentListMode = mode;
+    document.getElementById('btn-mode-main').classList.toggle('active', mode === 'main');
+    document.getElementById('btn-mode-unlimited').classList.toggle('active', mode === 'unlimited');
+    document.getElementById('list-desc').textContent = mode === 'main'
+      ? 'Standard ruleset & verified completions'
+      : 'Unlimited ruleset (FPS uncap, extra presets, custom tweaks)';
+    renderList();
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    if (user) {
+      const userRef = doc(db, 'users', user.uid);
+      const snap = await getDoc(userRef);
+      if (snap.exists()) {
+        currentUserProfile = { id: user.uid, ...snap.data() };
+      } else {
+        const usersSnap = await getDocs(collection(db, 'users'));
+        const isFirstUser = usersSnap.empty;
+        const newProfile = {
+          username: user.email.split('@')[0],
+          email: user.email,
+          isStaff: isFirstUser
+        };
+        await setDoc(userRef, newProfile);
+        currentUserProfile = { id: user.uid, ...newProfile };
+      }
+      renderUserHeader();
+    } else {
+      currentUserProfile = null;
+      renderUserHeader();
+    }
+    await loadAllData();
+  });
+
+  function renderUserHeader() {
+    const area = document.getElementById('user-area');
+    const staffNav = document.getElementById('nav-staff');
+    if (currentUser && currentUserProfile) {
+      staffNav.style.display = currentUserProfile.isStaff ? 'inline-block' : 'none';
+      area.innerHTML = `
+        <span style="font-weight:700; font-size:0.92rem;">${escapeHtml(currentUserProfile.username)}</span>
+        ${currentUserProfile.isStaff ? '<span class="badge">Staff</span>' : ''}
+        <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Logout</button>
+      `;
+    } else {
+      staffNav.style.display = 'none';
+      area.innerHTML = `<button class="btn btn-sm" onclick="openAuthModal()">Login / Register</button>`;
+    }
+  }
+
+  window.openAuthModal = function() {
+    document.getElementById('auth-error').textContent = '';
+    document.getElementById('auth-modal').classList.add('open');
+  };
+
+  window.closeModal = function(id) {
+    document.getElementById(id).classList.remove('open');
+  };
+
+  window.setAuthMode = function(mode) {
+    authMode = mode;
+    document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+    document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+    document.getElementById('auth-title').textContent = mode === 'login' ? 'Login' : 'Create Account';
+    document.getElementById('auth-username-group').style.display = mode === 'register' ? 'block' : 'none';
+    document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Login' : 'Register';
+  };
+
+  window.handleAuthSubmit = async function(e) {
+    e.preventDefault();
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const username = document.getElementById('auth-username').value.trim();
+    const errEl = document.getElementById('auth-error');
+    errEl.textContent = '';
+
+    try {
+      if (authMode === 'register') {
+        if (!username) { errEl.textContent = 'Please enter a player nickname.'; return; }
+        const usersSnap = await getDocs(collection(db, 'users'));
+        const isFirstUser = usersSnap.empty;
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await setDoc(doc(db, 'users', cred.user.uid), {
+          username: username,
+          email: email,
+          isStaff: isFirstUser
+        });
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+      closeModal('auth-modal');
+    } catch (err) {
+      errEl.textContent = err.message.replace('Firebase: ', '');
+    }
+  };
+
+  window.handleLogout = async function() {
+    await signOut(auth);
+    switchPage('list');
+  };
+
+  async function loadAllData() {
+    try {
+      const modsSnap = await getDocs(collection(db, 'mods'));
+      allMods = modsSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.rank - b.rank);
+
+      const runsSnap = await getDocs(collection(db, 'runs'));
+      const allRuns = runsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      approvedRuns = allRuns.filter(r => r.status === 'approved');
+      pendingRuns = allRuns.filter(r => r.status === 'pending');
+
+      const usersSnap = await getDocs(collection(db, 'users'));
+      allUsers = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+      renderList();
+      renderIGL();
+      renderLeaderboard();
+      populateSubmitDropdown();
+      if (currentUserProfile?.isStaff) {
+        renderStaffPanel();
+      }
+    } catch (err) {
+      console.error("Error loading data:", err);
+    }
+  }
+
+  window.renderList = function() {
+    const container = document.getElementById('mods-container');
+    const search = document.getElementById('search-list').value.toLowerCase();
+    const filtered = allMods.filter(m =>
+      m.category === currentListMode &&
+      (m.name.toLowerCase().includes(search) || m.creator.toLowerCase().includes(search))
+    );
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="empty-state">No mods in ${currentListMode === 'main' ? 'Main' : 'Unlimited'} List yet.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(mod => {
+      const thumb = getThumbUrl(mod.videoUrl);
+      const pts = calculatePoints(mod.rank);
+      return `
+        <div class="mod-card" onclick="openModDetails('${mod.id}')">
+          <div class="mod-thumb">
+            ${thumb ? `<img src="${thumb}" alt="${escapeHtml(mod.name)}" />` : '<span style="color:var(--text-muted);font-size:0.85rem;">No Preview</span>'}
+            <div class="mod-rank-badge">#${mod.rank}</div>
+          </div>
+          <div class="mod-info">
+            <div class="mod-title">${escapeHtml(mod.name)}</div>
+            <div class="mod-meta">Created by <strong>${escapeHtml(mod.creator)}</strong> &bull; Verified by <strong>${escapeHtml(mod.verifier)}</strong></div>
+            <div class="mod-points">${pts} points</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  window.renderIGL = function() {
+    const container = document.getElementById('igl-container');
+    const search = document.getElementById('search-igl').value.toLowerCase();
+    const filtered = allMods.filter(m =>
+      m.category === 'igl' &&
+      (m.name.toLowerCase().includes(search) || m.creator.toLowerCase().includes(search))
+    );
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="empty-state">No mods in Impossible Granny List yet.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(mod => {
+      const thumb = getThumbUrl(mod.videoUrl);
+      return `
+        <div class="mod-card" onclick="openModDetails('${mod.id}')">
+          <div class="mod-thumb">
+            ${thumb ? `<img src="${thumb}" alt="${escapeHtml(mod.name)}" />` : '<span style="color:var(--text-muted);font-size:0.85rem;">No Preview</span>'}
+            <div class="mod-rank-badge" style="border-color:var(--accent); color:var(--accent);">#${mod.rank}</div>
+          </div>
+          <div class="mod-info">
+            <div class="mod-title">${escapeHtml(mod.name)}</div>
+            <div class="mod-meta">Created by <strong>${escapeHtml(mod.creator)}</strong> &bull; Status: <strong>${escapeHtml(mod.verifier || 'Unverified')}</strong></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  window.openModDetails = function(modId) {
+    const mod = allMods.find(m => m.id === modId);
+    if (!mod) return;
+
+    const ytId = getYoutubeId(mod.videoUrl);
+    const modRecords = approvedRuns.filter(r => r.modId === mod.id);
+    const pts = mod.category !== 'igl' ? calculatePoints(mod.rank) : 0;
+
+    document.getElementById('modal-mod-title').textContent = `#${mod.rank} — ${mod.name}`;
+    document.getElementById('modal-mod-body').innerHTML = `
+      ${ytId ? `<div style="position:relative;padding-bottom:56.25%;height:0;margin-bottom:16px;border-radius:10px;overflow:hidden;"><iframe src="https://www.youtube.com/embed/${ytId}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div>` : ''}
+      <p style="margin-bottom:8px;"><strong>List:</strong> ${mod.category === 'main' ? 'Main List' : mod.category === 'unlimited' ? 'Unlimited List' : 'Impossible Granny List'}</p>
+      <p style="margin-bottom:8px;"><strong>Creator:</strong> ${escapeHtml(mod.creator)}</p>
+      <p style="margin-bottom:8px;"><strong>Verifier:</strong> ${escapeHtml(mod.verifier)}</p>
+      ${pts ? `<p style="margin-bottom:8px;"><strong>Points:</strong> <span style="color:var(--green); font-weight:700;">${pts} pts</span></p>` : ''}
+      ${mod.description ? `<p style="margin-bottom:12px; color:var(--text-muted);">${escapeHtml(mod.description)}</p>` : ''}
+      <a href="${escapeHtml(mod.videoUrl)}" target="_blank" class="btn btn-sm" style="display:inline-block;">Open Video Link</a>
+      ${mod.category !== 'igl' ? `
+        <hr style="border-color:var(--border); margin:16px 0;" />
+        <h4 style="margin-bottom:10px;">Verified Victors (${modRecords.length})</h4>
+        <div>
+          ${modRecords.length ? modRecords.map(r => `
+            <span class="record-pill">
+              <strong>${escapeHtml(r.username)}</strong>
+              <a href="${escapeHtml(r.videoUrl)}" target="_blank">[Video]</a>
+            </span>
+          `).join('') : '<span style="color:var(--text-muted); font-size:0.9rem;">No additional completions recorded yet.</span>'}
+        </div>
+      ` : ''}
+    `;
+    document.getElementById('mod-modal').classList.add('open');
+  };
+
+  function renderLeaderboard() {
+    const tbody = document.getElementById('leaderboard-body');
+    const modMap = {};
+    allMods.forEach(m => { modMap[m.id] = m; });
+
+    const playerScores = {};
+    allUsers.forEach(u => {
+      playerScores[u.id] = { username: u.username, points: 0, completed: [] };
+    });
+
+    approvedRuns.forEach(run => {
+      const mod = modMap[run.modId];
+      if (!mod || mod.category === 'igl') return;
+      if (!playerScores[run.userId]) {
+        playerScores[run.userId] = { username: run.username, points: 0, completed: [] };
+      }
+      if (!playerScores[run.userId].completed.some(c => c.id === mod.id)) {
+        const pts = calculatePoints(mod.rank);
+        playerScores[run.userId].points += pts;
+        playerScores[run.userId].completed.push({ id: mod.id, name: mod.name, category: mod.category });
+      }
+    });
+
+    const ranked = Object.values(playerScores)
+      .filter(p => p.points > 0)
+      .sort((a, b) => b.points - a.points);
+
+    if (ranked.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No ranked players yet. Submit and approve runs to populate the leaderboard!</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = ranked.map((p, idx) => `
+      <tr>
+        <td style="font-weight:800;">#${idx + 1}</td>
+        <td style="font-weight:700;">${escapeHtml(p.username)}</td>
+        <td style="color:var(--text-muted); font-size:0.88rem;">${p.completed.map(c => `${escapeHtml(c.name)} (${c.category === 'main' ? 'Main' : 'Unlim'})`).join(', ')}</td>
+        <td style="color:var(--green); font-weight:800;">${(Math.round(p.points * 10) / 10).toFixed(1)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function populateSubmitDropdown() {
+    const select = document.getElementById('submit-mod-select');
+    const playableMods = allMods.filter(m => m.category === 'main' || m.category === 'unlimited');
+    if (playableMods.length === 0) {
+      select.innerHTML = `<option value="">No mods available yet</option>`;
+      return;
+    }
+    select.innerHTML = playableMods.map(m =>
+      `<option value="${m.id}">[#${m.rank} ${m.category === 'main' ? 'Main' : 'Unlimited'}] ${escapeHtml(m.name)}</option>`
+    ).join('');
+  }
+
+  window.handleRunSubmit = async function(e) {
+    e.preventDefault();
+    if (!currentUser || !currentUserProfile) {
+      openAuthModal();
+      return;
+    }
+    const modId = document.getElementById('submit-mod-select').value;
+    const videoUrl = document.getElementById('submit-video').value.trim();
+    const notes = document.getElementById('submit-notes').value.trim();
+    const mod = allMods.find(m => m.id === modId);
+    if (!mod) return;
+
+    await addDoc(collection(db, 'runs'), {
+      userId: currentUser.uid,
+      username: currentUserProfile.username,
+      modId: mod.id,
+      modName: mod.name,
+      modCategory: mod.category,
+      videoUrl,
+      notes,
+      status: 'pending',
+      createdAt: Date.now()
+    });
+
+    document.getElementById('submit-form').reset();
+    alert('Run submitted! Staff will review it soon.');
+    await loadAllData();
+  };
+
+  window.switchStaffTab = function(tab) {
+    ['subs', 'mods', 'users'].forEach(t => {
+      document.getElementById(`tab-staff-${t}`).classList.toggle('active', t === tab);
+      document.getElementById(`staff-panel-${t}`).style.display = t === tab ? 'block' : 'none';
+    });
+  };
+
+  function renderStaffPanel() {
+    document.getElementById('pending-count').textContent = pendingRuns.length;
+
+    const subsEl = document.getElementById('pending-runs-list');
+    if (pendingRuns.length === 0) {
+      subsEl.innerHTML = `<p style="color:var(--text-muted);">No pending runs right now.</p>`;
+    } else {
+      subsEl.innerHTML = pendingRuns.map(r => `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 0; border-bottom:1px solid var(--border);">
+          <div>
+            <strong>${escapeHtml(r.username)}</strong> beat <strong>${escapeHtml(r.modName)}</strong> (${r.modCategory})
+            <div style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">
+              <a href="${escapeHtml(r.videoUrl)}" target="_blank" style="color:var(--blue); text-decoration:underline;">Watch Proof</a>
+              ${r.notes ? ` &bull; Notes: ${escapeHtml(r.notes)}` : ''}
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-green btn-sm" onclick="approveRun('${r.id}')">Approve</button>
+            <button class="btn btn-secondary btn-sm" onclick="rejectRun('${r.id}')">Reject</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const modsEl = document.getElementById('staff-mods-list');
+    if (allMods.length === 0) {
+      modsEl.innerHTML = `<p style="color:var(--text-muted);">No mods added yet.</p>`;
+    } else {
+      modsEl.innerHTML = allMods.map(m => `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 0; border-bottom:1px solid var(--border);">
+          <div>
+            <span class="badge" style="background:var(--surface-hover); color:var(--text); border:1px solid var(--border);">${m.category.toUpperCase()}</span>
+            <strong>#${m.rank} ${escapeHtml(m.name)}</strong>
+            <span style="color:var(--text-muted); font-size:0.85rem;">by ${escapeHtml(m.creator)}</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="editMod('${m.id}')">Edit</button>
+            <button class="btn btn-sm" onclick="deleteMod('${m.id}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const usersEl = document.getElementById('staff-users-list');
+    usersEl.innerHTML = allUsers.map(u => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
+        <div>
+          <strong>${escapeHtml(u.username)}</strong>
+          <span style="color:var(--text-muted); font-size:0.85rem;">(${escapeHtml(u.email)})</span>
+          ${u.isStaff ? '<span class="badge" style="margin-left:6px;">Staff</span>' : ''}
+        </div>
+        ${u.id !== currentUser.uid ? `
+          <button class="btn btn-secondary btn-sm" onclick="toggleUserStaff('${u.id}', ${!u.isStaff})">
+            ${u.isStaff ? 'Remove Staff' : 'Make Staff'}
+          </button>
+        ` : '<span style="color:var(--text-muted); font-size:0.82rem;">You</span>'}
+      </div>
+    `).join('');
+  }
+
+  window.approveRun = async function(runId) {
+    await updateDoc(doc(db, 'runs', runId), { status: 'approved' });
+    await loadAllData();
+  };
+
+  window.rejectRun = async function(runId) {
+    await deleteDoc(doc(db, 'runs', runId));
+    await loadAllData();
+  };
+
+  window.handleSaveMod = async function(e) {
+    e.preventDefault();
+    if (!currentUserProfile?.isStaff) return;
+
+    const editId = document.getElementById('edit-mod-id').value;
+    const modData = {
+      name: document.getElementById('mod-name').value.trim(),
+      category: document.getElementById('mod-category').value,
+      rank: parseInt(document.getElementById('mod-rank').value, 10),
+      creator: document.getElementById('mod-creator').value.trim(),
+      verifier: document.getElementById('mod-verifier').value.trim(),
+      videoUrl: document.getElementById('mod-video').value.trim(),
+      description: document.getElementById('mod-desc').value.trim()
+    };
+
+    if (editId) {
+      await updateDoc(doc(db, 'mods', editId), modData);
+    } else {
+      await addDoc(collection(db, 'mods'), modData);
+    }
+
+    resetModForm();
+    await loadAllData();
+  };
+
+  window.editMod = function(modId) {
+    const m = allMods.find(x => x.id === modId);
+    if (!m) return;
+    document.getElementById('edit-mod-id').value = m.id;
+    document.getElementById('mod-name').value = m.name;
+    document.getElementById('mod-category').value = m.category;
+    document.getElementById('mod-rank').value = m.rank;
+    document.getElementById('mod-creator').value = m.creator;
+    document.getElementById('mod-verifier').value = m.verifier;
+    document.getElementById('mod-video').value = m.videoUrl;
+    document.getElementById('mod-desc').value = m.description || '';
+    document.getElementById('mod-form-title').textContent = `Editing: ${m.name}`;
+    document.getElementById('cancel-edit-btn').style.display = 'inline-block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.resetModForm = function() {
+    document.getElementById('mod-form').reset();
+    document.getElementById('edit-mod-id').value = '';
+    document.getElementById('mod-form-title').textContent = 'Add New Mod to List';
+    document.getElementById('cancel-edit-btn').style.display = 'none';
+  };
+
+  window.deleteMod = async function(modId) {
+    if (!confirm('Delete this mod permanently?')) return;
+    await deleteDoc(doc(db, 'mods', modId));
+    await loadAllData();
+  };
+
+  window.toggleUserStaff = async function(userId, makeStaff) {
+    await updateDoc(doc(db, 'users', userId), { isStaff: makeStaff });
+    await loadAllData();
+  };
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+</script>
+</body>
+</html>
