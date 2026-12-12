@@ -1188,25 +1188,47 @@ renderList();
     await loadAllData();
   };
 
-  window.handleSaveMod = async function(e) {
+   window.handleSaveMod = async function(e) {
     e.preventDefault();
     if (!currentUserProfile?.isStaff) return;
 
     const editId = document.getElementById('edit-mod-id').value;
+    const category = document.getElementById('mod-category').value;
+    let newRank = parseInt(document.getElementById('mod-rank').value, 10);
+
     const modData = {
       name: document.getElementById('mod-name').value.trim(),
-      category: document.getElementById('mod-category').value,
-      rank: parseInt(document.getElementById('mod-rank').value, 10),
+      category: category,
+      rank: newRank,
       creator: document.getElementById('mod-creator').value.trim(),
       verifier: document.getElementById('mod-verifier').value.trim(),
       videoUrl: document.getElementById('mod-video').value.trim(),
       description: document.getElementById('mod-desc').value.trim()
     };
 
-    if (editId) {
-      await updateDoc(doc(db, 'mods', editId), modData);
-    } else {
-      await addDoc(collection(db, 'mods'), modData);
+    // Берём все моды этой же категории, кроме редактируемого
+    const catMods = allMods
+      .filter(m => m.category === category && m.id !== editId)
+      .sort((a, b) => a.rank - b.rank);
+
+    // Ограничиваем ранг в пределах допустимого списка
+    if (newRank < 1) newRank = 1;
+    if (newRank > catMods.length + 1) newRank = catMods.length + 1;
+    modData.rank = newRank;
+
+    // Вставляем мод на нужную позицию и пересчитываем места 1, 2, 3... без пропусков и дублей
+    catMods.splice(newRank - 1, 0, { id: editId || 'NEW', ...modData });
+
+    for (let i = 0; i < catMods.length; i++) {
+      const m = catMods[i];
+      const expectedRank = i + 1;
+      if (m.id === 'NEW') {
+        await addDoc(collection(db, 'mods'), { ...modData, rank: expectedRank });
+      } else if (m.id === editId) {
+        await updateDoc(doc(db, 'mods', editId), { ...modData, rank: expectedRank });
+      } else if (m.rank !== expectedRank) {
+        await updateDoc(doc(db, 'mods', m.id), { rank: expectedRank });
+      }
     }
 
     resetModForm();
@@ -1237,10 +1259,25 @@ renderList();
   };
 
   window.deleteMod = async function(modId) {
-    if (!confirm('Delete this mod permanently?')) return;
+    const target = allMods.find(x => x.id === modId);
+    if (!target || !confirm(`Delete "${target.name}" permanently?`)) return;
+
     await deleteDoc(doc(db, 'mods', modId));
+
+    // Сдвигаем оставшиеся моды в этой категории вверх, чтобы не было дыр в нумерации
+    const remaining = allMods
+      .filter(m => m.category === target.category && m.id !== modId)
+      .sort((a, b) => a.rank - b.rank);
+
+    for (let i = 0; i < remaining.length; i++) {
+      if (remaining[i].rank !== i + 1) {
+        await updateDoc(doc(db, 'mods', remaining[i].id), { rank: i + 1 });
+      }
+    }
+
     await loadAllData();
   };
+
 
   window.toggleUserStaff = async function(userId, makeStaff) {
     const OWNER_UID = "kCAIziSjqgfE8thXN9U3MIuTQ8G2";
