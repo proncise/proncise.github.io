@@ -746,19 +746,25 @@ renderList();
     alert('Profile updated!');
   };
 
-  window.openPlayerProfile = function(userId) {
+  let currentProfileMode = 'unlimited';
+
+  window.openPlayerProfile = function(userId, mode = currentProfileMode) {
+    currentProfileMode = mode;
     const u = allUsers.find(x => x.id === userId);
     if (!u) return;
 
+    // Считаем место игрока в выбранном режиме (main / unlimited / gcl)
     const allRanked = allUsers.map(usr => ({
       id: usr.id,
-      pts: getPlayerCompletedMods(usr.id).reduce((s, m) => s + m.pts, 0)
+      pts: getPlayerCompletedMods(usr.id, mode).reduce((s, m) => s + m.pts, 0)
     })).filter(x => x.pts > 0).sort((a, b) => b.pts - a.pts);
 
     const rankIdx = allRanked.findIndex(x => x.id === userId);
     const rankStr = rankIdx !== -1 ? `#${rankIdx + 1}` : 'Unranked';
-    const completed = getPlayerCompletedMods(userId, 'all');
-    const totalPts = getPlayerCompletedMods(userId, 'unlimited').reduce((s, m) => s + m.pts, 0);
+
+    const completed = getPlayerCompletedMods(userId, mode);
+    const totalPts = completed.reduce((s, m) => s + m.pts, 0);
+    const gclPts = getPlayerCompletedMods(userId, 'gcl').reduce((s, m) => s + m.pts, 0);
     const hardest = completed.length ? `#${completed[0].rank} ${completed[0].name}` : 'None';
     const initial = (u.username || '?')[0].toUpperCase();
 
@@ -784,11 +790,17 @@ renderList();
           </div>
         </div>
 
+        <div class="seg-control" style="margin-bottom:16px;">
+          <button class="seg-btn ${mode === 'main' ? 'active' : ''}" onclick="openPlayerProfile('${u.id}', 'main')">Main List</button>
+          <button class="seg-btn ${mode === 'unlimited' ? 'active' : ''}" onclick="openPlayerProfile('${u.id}', 'unlimited')">Unlimited (Main + Unlim)</button>
+          <button class="seg-btn ${mode === 'gcl' ? 'active' : ''}" onclick="openPlayerProfile('${u.id}', 'gcl')">Challenges (GCL)</button>
+        </div>
+
         <div class="stats-grid">
-          <div class="stat-card"><div class="stat-label">Global Rank</div><div class="stat-val mono">${rankStr}</div></div>
-          <div class="stat-card"><div class="stat-label">Total Points</div><div class="stat-val mono">${totalPts.toFixed(1)}</div></div>
-          <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-val mono">${completed.length} mods</div></div>
-          <div class="stat-card"><div class="stat-label">Hardest Mod</div><div class="stat-val" title="${escapeHtml(hardest)}">${escapeHtml(hardest)}</div></div>
+          <div class="stat-card"><div class="stat-label">Rank (${mode === 'main' ? 'Main' : mode === 'unlimited' ? 'Unlim' : 'GCL'})</div><div class="stat-val mono">${rankStr}</div></div>
+          <div class="stat-card"><div class="stat-label">${mode === 'gcl' ? 'GCL Points' : 'List Points'}</div><div class="stat-val mono">${totalPts.toFixed(1)}</div></div>
+          <div class="stat-card"><div class="stat-label">GCL Experience</div><div class="stat-val mono">${gclPts.toFixed(1)} pts</div></div>
+          <div class="stat-card"><div class="stat-label">Hardest (${mode === 'main' ? 'Main' : mode === 'unlimited' ? 'Unlim' : 'GCL'})</div><div class="stat-val" title="${escapeHtml(hardest)}">${escapeHtml(hardest)}</div></div>
         </div>
 
         <div style="margin-bottom:20px;">
@@ -796,7 +808,7 @@ renderList();
           <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px; color:var(--text-dim); font-size:13.5px; white-space:pre-wrap; line-height:1.55;">${u.bio ? escapeHtml(u.bio) : 'This player has not written a bio yet.'}</div>
         </div>
 
-                <div>
+        <div>
           <div class="stat-label" style="margin-bottom:10px;">Completed Mods (${completed.length})</div>
           ${completed.length ? `
             <div class="completed-grid">
@@ -819,14 +831,14 @@ renderList();
                 `;
               }).join('')}
             </div>
-          ` : '<div style="color:var(--text-dim); font-size:13px;">No completed mods yet.</div>'}
+          ` : '<div style="color:var(--text-dim); font-size:13px;">No completed mods in this category yet.</div>'}
         </div>
-
-              
       </div>
     `;
     document.getElementById('player-modal').classList.add('open');
   };
+
+
   
   window.removePlayerRunFromProfile = async function(runId, userId) {
     if (!currentUserProfile?.isStaff) return;
