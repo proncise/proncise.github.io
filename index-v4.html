@@ -115,6 +115,7 @@
     <nav class="nav-tabs">
       <button class="nav-tab active" data-page="list" onclick="switchPage('list')">List</button>
       <button class="nav-tab" data-page="igl" onclick="switchPage('igl')">Impossible List</button>
+      <button class="nav-tab" data-page="gcl" onclick="switchPage('gcl')">Challenges List</button>
       <button class="nav-tab" data-page="leaderboard" onclick="switchPage('leaderboard')">Leaderboard</button>
       <button class="nav-tab" data-page="submit" onclick="switchPage('submit')">Submit a Run</button>
       <button class="nav-tab" id="nav-profile" data-page="profile" style="display:none;" onclick="switchPage('profile')">My Profile</button>
@@ -155,31 +156,27 @@
   </section>
 
   <!-- 3. LEADERBOARD -->
-  <section id="page-leaderboard" class="page">
+   <section id="page-leaderboard" class="page">
     <div class="toolbar">
-      <div>
-        <div style="font-weight:700; font-size:15px;">Player Leaderboard</div>
-        <div style="color:var(--text-dim); font-size:13px;">Click any player to view their profile, bio, and completed mods</div>
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <div class="seg-control">
+          <button class="seg-btn active" id="btn-lb-main" onclick="setLeaderboardMode('main')">Main List</button>
+          <button class="seg-btn" id="btn-lb-unlimited" onclick="setLeaderboardMode('unlimited')">Unlimited (Main + Unlim)</button>
+          <button class="seg-btn" id="btn-lb-gcl" onclick="setLeaderboardMode('gcl')">Challenges (GCL)</button>
+        </div>
+        <span style="color:var(--text-dim); font-size:13px;" id="lb-desc">Points from Main List completions only</span>
       </div>
     </div>
     <div class="panel" style="padding:0; overflow:hidden;">
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:70px;">#</th>
-              <th>Player</th>
-              <th>Completed Mods</th>
-              <th style="width:120px; text-align:right;">Points</th>
-            </tr>
-          </thead>
-          <tbody id="leaderboard-body">
-            <tr><td colspan="4" class="muted-center">Loading leaderboard...</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <table>
+        <thead>
+          <tr><th style="width:70px;">#</th><th>Player</th><th>Completed</th><th style="width:120px; text-align:right;">Points</th></tr>
+        </thead>
+        <tbody id="leaderboard-body"><tr><td colspan="4" class="muted-center">Loading...</td></tr></tbody>
+      </table>
     </div>
   </section>
+
 
   <!-- 4. SUBMIT A RUN -->
   <section id="page-submit" class="page">
@@ -436,8 +433,24 @@
   let approvedRuns = [];
   let pendingRuns = [];
   let allUsers = [];
-  let currentListMode = 'main';
+    let currentListMode = 'main';
+  let currentLbMode = 'main';
   let authMode = 'login';
+
+  window.setLeaderboardMode = (mode) => {
+    currentLbMode = mode;
+    ['main', 'unlimited', 'gcl'].forEach(m => {
+      document.getElementById(`btn-lb-${m}`).classList.toggle('active', m === mode);
+    });
+    const descs = {
+      main: 'Points from Main List completions only',
+      unlimited: 'Combined points from both Main List and Unlimited List',
+      gcl: 'Separate points ranking for Granny Challenges List (GCL)'
+    };
+    document.getElementById('lb-desc').textContent = descs[mode];
+    renderLeaderboard();
+  };
+
 
   const countrySelect = document.getElementById('prof-country');
   countrySelect.innerHTML = COUNTRIES.map(c => `<option value="${c.code}">${c.label}</option>`).join('');
@@ -595,22 +608,28 @@
 
       renderList();
       renderIGL();
-      renderLeaderboard();
+      renderGCL();
       populateSubmitDropdown();
       if (currentUserProfile) renderMyProfile();
       if (currentUserProfile?.isStaff) renderStaffPanel();
     } catch (err) {
       console.error("Error loading data:", err);
-    }
+    
   }
 
-  function getPlayerCompletedMods(userId) {
-    const modMap = {};
-    allMods.forEach(m => { modMap[m.id] = m; });
+   function getPlayerCompletedMods(userId, mode = 'unlimited') {
+    const modMap = {}; allMods.forEach(m => modMap[m.id] = m);
     const list = [];
     approvedRuns.filter(r => r.userId === userId).forEach(r => {
       const m = modMap[r.modId];
-      if (m && m.category !== 'igl' && !list.some(x => x.id === m.id)) {
+      if (!m || m.category === 'igl') return;
+
+      let isMatch = false;
+      if (mode === 'main') isMatch = (m.category === 'main');
+      else if (mode === 'unlimited') isMatch = (m.category === 'main' || m.category === 'unlimited');
+      else if (mode === 'gcl') isMatch = (m.category === 'gcl');
+
+      if (isMatch && !list.some(x => x.id === m.id)) {
         list.push({ ...m, pts: calculatePoints(m.rank), videoUrl: r.videoUrl });
       }
     });
@@ -841,6 +860,20 @@
       `;
     }).join('');
   };
+  window.renderGCL = () => {
+    const c = document.getElementById('gcl-container'), q = document.getElementById('search-gcl').value.toLowerCase();
+    const list = allMods.filter(m => m.category === 'gcl' && (m.name.toLowerCase().includes(q) || m.creator.toLowerCase().includes(q)));
+    if (!list.length) { c.innerHTML = `<div class="muted-center">No challenges in Granny Challenges List yet.</div>`; return; }
+    c.innerHTML = list.map(m => `
+      <div class="mod-row" onclick="openModDetails('${m.id}')">
+        <div class="mod-preview">${getThumbUrl(m.videoUrl) ? `<img src="${getThumbUrl(m.videoUrl)}"/>` : '<span style="color:var(--text-dim);">No Preview</span>'}</div>
+        <div class="mod-body">
+          <div class="mod-head"><span class="mod-pos mono">#${m.rank}</span><span class="mod-name">${escapeHtml(m.name)}</span></div>
+          <div class="mod-sub">Created by <strong>${escapeHtml(m.creator)}</strong> &middot; Verified by <strong>${escapeHtml(m.verifier || 'Unverified')}</strong></div>
+          <div class="mod-pts mono">${calculatePoints(m.rank)} pts</div>
+        </div>
+      </div>`).join('');
+  };
 
   window.openModDetails = function(modId) {
     const mod = allMods.find(m => m.id === modId);
@@ -881,45 +914,38 @@
     document.getElementById('mod-modal').classList.add('open');
   };
 
-  function renderLeaderboard() {
+    function renderLeaderboard() {
     const tbody = document.getElementById('leaderboard-body');
     const ranked = allUsers.map(u => {
-      const completed = getPlayerCompletedMods(u.id);
-      const points = completed.reduce((s, m) => s + m.pts, 0);
-      return { ...u, completed, points };
+      const completed = getPlayerCompletedMods(u.id, currentLbMode);
+      return { ...u, completed, points: completed.reduce((s, m) => s + m.pts, 0) };
     }).filter(p => p.points > 0).sort((a, b) => b.points - a.points);
 
-    if (ranked.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="4" class="muted-center">No ranked players yet. Submit and approve runs to populate the leaderboard.</td></tr>`;
+    if (!ranked.length) {
+      const names = { main: 'Main List', unlimited: 'Main & Unlimited', gcl: 'Challenges (GCL)' };
+      tbody.innerHTML = `<tr><td colspan="4" class="muted-center">No ranked players in ${names[currentLbMode]} yet.</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = ranked.map((p, idx) => `
+    tbody.innerHTML = ranked.map((p, i) => `
       <tr>
-        <td class="mono" style="font-weight:700; color:var(--accent-strong);">#${idx + 1}</td>
-        <td>
-          <span class="player-link" onclick="openPlayerProfile('${p.id}')">
-            ${renderFlag(p.country, 20)}
-            <span>${escapeHtml(p.username)}</span>
-          </span>
-        </td>
-        <td style="color:var(--text-dim); font-size:13px;">${p.completed.map(c => `${escapeHtml(c.name)} (${c.category === 'main' ? 'Main' : 'Unlim'})`).join(', ')}</td>
-        <td class="mono" style="text-align:right; font-weight:700; color:var(--accent-strong);">${p.points.toFixed(1)}</td>
-      </tr>
-    `).join('');
+        <td class="mono" style="font-weight:700;">#${i + 1}</td>
+        <td><span class="player-link" onclick="openPlayerProfile('${p.id}')">${renderFlag(p.country, 18)} <span>${escapeHtml(p.username)}</span></span></td>
+        <td style="color:var(--text-dim); font-size:13px;">${p.completed.map(c => `${escapeHtml(c.name)} (${c.category === 'main' ? 'Main' : c.category === 'unlimited' ? 'Unlim' : 'GCL'})`).join(', ')}</td>
+        <td class="mono" style="text-align:right; font-weight:700;">${p.points.toFixed(1)}</td>
+      </tr>`).join('');
   }
+
 
   function populateSubmitDropdown() {
-    const select = document.getElementById('submit-mod-select');
-    const playableMods = allMods.filter(m => m.category === 'main' || m.category === 'unlimited');
-    if (playableMods.length === 0) {
-      select.innerHTML = `<option value="">No mods available yet</option>`;
-      return;
-    }
-    select.innerHTML = playableMods.map(m =>
-      `<option value="${m.id}">[#${m.rank} ${m.category === 'main' ? 'Main' : 'Unlimited'}] ${escapeHtml(m.name)}</option>`
-    ).join('');
+    const sel = document.getElementById('submit-mod-select');
+    const list = allMods.filter(m => m.category === 'main' || m.category === 'unlimited' || m.category === 'gcl');
+    sel.innerHTML = list.length ? list.map(m => {
+      const tag = m.category === 'main' ? 'Main' : m.category === 'unlimited' ? 'Unlimited' : 'GCL';
+      return `<option value="${m.id}">[#${m.rank} ${tag}] ${escapeHtml(m.name)}</option>`;
+    }).join('') : `<option value="">No mods yet</option>`;
   }
+
 
   window.handleRunSubmit = async function(e) {
     e.preventDefault();
