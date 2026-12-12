@@ -517,10 +517,19 @@
   const countrySelect = document.getElementById('prof-country');
   countrySelect.innerHTML = COUNTRIES.map(c => `<option value="${c.code}">${c.label}</option>`).join('');
 
-  function calculatePoints(rank) {
+    function calculatePoints(rank) {
     if (!rank || rank < 1) return 0;
-    return Math.max(5, Math.round(350 * Math.pow(0.965, rank - 1) * 10) / 10);
+    if (rank === 1) return 400;
+    if (rank === 2) return 350;
+    if (rank === 3) return 300;
+    if (rank === 4) return 275;
+    if (rank === 5) return 250;
+    if (rank <= 15) return 250 - (rank - 5) * 10; // от 250 до 150 на 15 месте
+    if (rank <= 30) return 150 - (rank - 15) * 5; // от 150 до 75 на 30 месте
+    if (rank <= 75) return Math.max(1, 75 - (rank - 30) * 2); // по -2 очка, минимум 1
+    return 1; // 76 место и ниже — по 1 очку
   }
+
 
   function getYoutubeId(url) {
     if (!url) return null;
