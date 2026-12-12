@@ -706,7 +706,13 @@ renderList();
         list.push({ ...m, pts: calculatePoints(m.rank), videoUrl: r.videoUrl, runId: r.id });
       }
     });
-    return list.sort((a, b) => b.pts - a.pts);
+     return list.sort((a, b) => {
+      if (mode === 'unlimited' && a.category !== b.category) {
+        return a.category === 'unlimited' ? -1 : 1;
+      }
+      return b.pts - a.pts;
+    });
+
   }
 
 
