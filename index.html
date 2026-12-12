@@ -40,6 +40,50 @@
        .list-stack { display: flex; flex-direction: column; gap: 28px; }
     .mod-row { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; cursor: pointer; transition: transform 0.2s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease; }
     .mod-row:hover { background: var(--surface-alt); border-color: #4a5060; transform: translateY(-4px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+        /* Подсветка Топ-1, Топ-2, Топ-3 модов */
+    @keyframes pulseGlowGold {
+      0%, 100% { box-shadow: 0 6px 24px rgba(255, 200, 65, 0.35), 0 0 12px rgba(255, 200, 65, 0.25); }
+      50% { box-shadow: 0 8px 34px rgba(255, 210, 80, 0.65), 0 0 20px rgba(255, 210, 80, 0.45); }
+    }
+    @keyframes pulseGlowSilver {
+      0%, 100% { box-shadow: 0 6px 24px rgba(210, 222, 240, 0.3), 0 0 12px rgba(210, 222, 240, 0.2); }
+      50% { box-shadow: 0 8px 32px rgba(225, 235, 250, 0.6), 0 0 18px rgba(225, 235, 250, 0.4); }
+    }
+    @keyframes pulseGlowBronze {
+      0%, 100% { box-shadow: 0 6px 24px rgba(215, 135, 75, 0.3), 0 0 12px rgba(215, 135, 75, 0.2); }
+      50% { box-shadow: 0 8px 32px rgba(225, 145, 85, 0.6), 0 0 18px rgba(225, 145, 85, 0.4); }
+    }
+
+    .mod-row.top-1 {
+      border-color: rgba(255, 200, 65, 0.55);
+      box-shadow: 0 0 16px rgba(255, 200, 65, 0.18);
+    }
+    .mod-row.top-1 .mod-pos { color: #ffd25a; }
+    .mod-row.top-1:hover {
+      border-color: #ffd25a;
+      animation: pulseGlowGold 1.8s infinite ease-in-out;
+    }
+
+    .mod-row.top-2 {
+      border-color: rgba(210, 222, 240, 0.5);
+      box-shadow: 0 0 15px rgba(210, 222, 240, 0.15);
+    }
+    .mod-row.top-2 .mod-pos { color: #dce6f5; }
+    .mod-row.top-2:hover {
+      border-color: #dce6f5;
+      animation: pulseGlowSilver 1.8s infinite ease-in-out;
+    }
+
+    .mod-row.top-3 {
+      border-color: rgba(215, 135, 75, 0.5);
+      box-shadow: 0 0 15px rgba(215, 135, 75, 0.15);
+    }
+    .mod-row.top-3 .mod-pos { color: #e2965c; }
+    .mod-row.top-3:hover {
+      border-color: #e2965c;
+      animation: pulseGlowBronze 1.8s infinite ease-in-out;
+    }
+
     .mod-preview { width: 204px; height: 115px; background: #0e0f12; flex-shrink: 0; border-right: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
     .mod-preview img { width: 100%; height: 100%; object-fit: cover; }
     .mod-body { padding: 14px 18px; display: flex; flex-direction: column; justify-content: center; flex: 1; gap: 5px; }
@@ -863,9 +907,11 @@ renderList();
 
     container.innerHTML = filtered.map(mod => {
       const thumb = getThumbUrl(mod.videoUrl);
-      const pts = calculatePoints(mod.rank);
+           const pts = calculatePoints(mod.rank);
+      const topClass = mod.rank === 1 ? 'top-1' : mod.rank === 2 ? 'top-2' : mod.rank === 3 ? 'top-3' : '';
       return `
-        <div class="mod-row" onclick="openModDetails('${mod.id}')">
+        <div class="mod-row ${topClass}" onclick="openModDetails('${mod.id}')">
+      
           <div class="mod-preview">
             ${thumb ? `<img src="${thumb}" alt="${escapeHtml(mod.name)}" />` : '<span style="color:var(--text-dim);font-size:12.5px;">No Preview</span>'}
           </div>
@@ -896,9 +942,10 @@ renderList();
     }
 
     container.innerHTML = filtered.map(mod => {
-      const thumb = getThumbUrl(mod.videoUrl);
+           const thumb = getThumbUrl(mod.videoUrl);
+      const topClass = mod.rank === 1 ? 'top-1' : mod.rank === 2 ? 'top-2' : mod.rank === 3 ? 'top-3' : '';
       return `
-        <div class="mod-row" onclick="openModDetails('${mod.id}')">
+        <div class="mod-row ${topClass}" onclick="openModDetails('${mod.id}')">
           <div class="mod-preview">
             ${thumb ? `<img src="${thumb}" alt="${escapeHtml(mod.name)}" />` : '<span style="color:var(--text-dim);font-size:12.5px;">No Preview</span>'}
           </div>
@@ -917,15 +964,19 @@ renderList();
     const c = document.getElementById('gcl-container'), q = document.getElementById('search-gcl').value.toLowerCase();
     const list = allMods.filter(m => m.category === 'gcl' && (m.name.toLowerCase().includes(q) || m.creator.toLowerCase().includes(q)));
     if (!list.length) { c.innerHTML = `<div class="muted-center">No challenges in Granny Challenges List yet.</div>`; return; }
-    c.innerHTML = list.map(m => `
-      <div class="mod-row" onclick="openModDetails('${m.id}')">
-        <div class="mod-preview">${getThumbUrl(m.videoUrl) ? `<img src="${getThumbUrl(m.videoUrl)}"/>` : '<span style="color:var(--text-dim);">No Preview</span>'}</div>
-        <div class="mod-body">
-          <div class="mod-head"><span class="mod-pos mono">#${m.rank}</span><span class="mod-name">${escapeHtml(m.name)}</span></div>
-          <div class="mod-sub">Created by <strong>${escapeHtml(m.creator)}</strong> &middot; Verified by <strong>${escapeHtml(m.verifier || 'Unverified')}</strong></div>
-          <div class="mod-pts mono">${calculatePoints(m.rank)} pts</div>
-        </div>
-      </div>`).join('');
+  c.innerHTML = list.map(m => {
+    const topClass = m.rank === 1 ? 'top-1' : m.rank === 2 ? 'top-2' : m.rank === 3 ? 'top-3' : '';
+    return `
+    <div class="mod-row ${topClass}" onclick="openModDetails('${m.id}')">
+      <div class="mod-preview">${getThumbUrl(m.videoUrl) ? `<img src="${getThumbUrl(m.videoUrl)}"/>` : '<span style="color:var(--text-dim);">No Preview</span>'}</div>
+      <div class="mod-body">
+        <div class="mod-head"><span class="mod-pos mono">#${m.rank}</span><span class="mod-name">${escapeHtml(m.name)}</span></div>
+        <div class="mod-sub">Created by <strong>${escapeHtml(m.creator)}</strong> &middot; Verified by <strong>${escapeHtml(m.verifier || 'Unverified')}</strong></div>
+        <div class="mod-pts mono">${calculatePoints(m.rank)} pts</div>
+      </div>
+    </div>`;
+  }).join('');
+
   };
 
   window.openModDetails = function(modId) {
