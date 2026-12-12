@@ -154,6 +154,19 @@
     </div>
     <div class="list-stack" id="igl-container"><div class="muted-center">Loading Impossible List...</div></div>
   </section>
+  
+    <!-- 2.5 GRANNY CHALLENGES LIST (GCL) -->
+  <section id="page-gcl" class="page">
+    <div class="toolbar">
+      <div>
+        <div style="font-weight:700; font-size:15px;">Granny Challenges List (GCL)</div>
+        <div style="color:var(--text-dim); font-size:13px;">Custom challenge runs, restrictions, and special Granny modes</div>
+      </div>
+      <input type="text" class="input-sm" id="search-gcl" placeholder="Filter challenges list..." oninput="renderGCL()" />
+    </div>
+    <div class="list-stack" id="gcl-container"><div class="muted-center">Loading Challenges List...</div></div>
+  </section>
+
 
   <!-- 3. LEADERBOARD -->
    <section id="page-leaderboard" class="page">
@@ -277,6 +290,8 @@
                 <option value="main">Main List</option>
                 <option value="unlimited">Unlimited List</option>
                 <option value="igl">Impossible Granny List (IGL)</option>
+               <option value="gcl">Granny Challenges List (GCL)</option>
+
               </select>
             </div>
           </div>
@@ -606,15 +621,16 @@
       const usersSnap = await getDocs(collection(db, 'users'));
       allUsers = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
-      renderList();
+renderList();
       renderIGL();
       renderGCL();
+      renderLeaderboard();
       populateSubmitDropdown();
       if (currentUserProfile) renderMyProfile();
       if (currentUserProfile?.isStaff) renderStaffPanel();
     } catch (err) {
       console.error("Error loading data:", err);
-    
+    }
   }
 
    function getPlayerCompletedMods(userId, mode = 'unlimited') {
@@ -935,7 +951,6 @@
         <td class="mono" style="text-align:right; font-weight:700;">${p.points.toFixed(1)}</td>
       </tr>`).join('');
   }
-}
 
   function populateSubmitDropdown() {
     const sel = document.getElementById('submit-mod-select');
@@ -1116,7 +1131,7 @@
     if (!str) return '';
     return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
-  }
+
 </script>
 </body>
 </html>
