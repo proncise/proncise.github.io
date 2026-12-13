@@ -396,7 +396,7 @@
             </div>
             <div class="field">
               <label>List Category</label>
-              <select class="control" id="mod-category" required>
+             <select class="control" id="mod-category" onchange="updateModFormLabels()" required>
                 <option value="main">Main List</option>
                 <option value="unlimited">Unlimited List</option>
                 <option value="igl">Impossible Granny List (IGL)</option>
@@ -407,7 +407,7 @@
           </div>
           <div class="row-2">
             <div class="field">
-              <label>Rank (# Position)</label>
+              <label id="mod-rank-label">Rank (# Position)</label>
               <input type="number" class="control" id="mod-rank" min="1" placeholder="1" required />
             </div>
             <div class="field">
@@ -422,8 +422,8 @@
             </div>
                         <datalist id="users-datalist"></datalist>
             <div class="field">
-              <label>Verification / Showcase YouTube URL</label>
-              <input type="url" class="control" id="mod-video" placeholder="https://youtu.be/..." required />
+<label>Verification / Showcase YouTube URL (or "N/A")</label>
+<input type="text" class="control" id="mod-video" placeholder="https://youtu.be... or N/A" required />
             </div>
           </div>
           <div class="field">
@@ -921,7 +921,17 @@ renderList();
     const totalPts = completedForPoints.reduce((s, m) => s + m.pts, 0);
     
     const gclPts = getPlayerCompletedMods(userId, 'gcl').reduce((s, m) => s + m.pts, 0);
-    const hardest = completed.length ? `#${completed[0].rank} ${completed[0].name}` : 'None';
+      let hardest = 'None';
+    if (completedForPoints.length) {
+      const topMod = completedForPoints[0];
+      if (mode === 'unlimited' && topMod.category === 'main') {
+        const unlimVersion = allMods.find(m => m.category === 'unlimited' && (m.name || '').trim().toLowerCase() === (topMod.name || '').trim().toLowerCase());
+        hardest = unlimVersion ? `#${unlimVersion.rank} ${unlimVersion.name}` : `#${topMod.rank} ${topMod.name} (Main)`;
+      } else {
+        hardest = `#${topMod.rank} ${topMod.name}`;
+      }
+    }
+    
     const initial = (u.username || '?')[0].toUpperCase();
 
     const bannerStyle = u.bannerUrl
@@ -1122,7 +1132,9 @@ ${renderClanTag(u.id)}
       <p style="margin-bottom:7px;"><strong>Verifier:</strong> ${renderLinkedNames(mod.verifier)}</p>
       ${pts ? `<p style="margin-bottom:7px;"><strong>Points:</strong> <span class="mono" style="color:var(--accent-strong); font-weight:700;">${pts} pts</span></p>` : ''}
       ${mod.description ? `<p style="margin-bottom:12px; color:var(--text-dim);">${escapeHtml(mod.description)}</p>` : ''}
-      <a href="${escapeHtml(mod.videoUrl)}" target="_blank" class="btn btn-ghost btn-sm" style="display:inline-block;">Open Video Link</a>
+            ${mod.videoUrl && mod.videoUrl.trim().toUpperCase() !== 'N/A'
+        ? `<a href="${escapeHtml(mod.videoUrl)}" target="_blank" class="btn btn-ghost btn-sm" style="display:inline-block;">Open Video Link</a>`
+        : `<span class="tag" style="color:var(--text-dim);">Video: N/A</span>`}
       ${mod.category !== 'igl' ? `
         <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
         <div style="font-weight:700; font-size:14px; margin-bottom:8px;">Verified Victors (${modRecords.length})</div>
@@ -1720,18 +1732,28 @@ ${renderClanTag(u.id)}
   window.editMod = function(modId) {
     const m = allMods.find(x => x.id === modId);
     if (!m) return;
-    document.getElementById('edit-mod-id').value = m.id;
-    document.getElementById('mod-name').value = m.name;
-    document.getElementById('mod-category').value = m.category;
-    document.getElementById('mod-rank').value = m.rank;
-    document.getElementById('mod-creator').value = m.creator;
-    document.getElementById('mod-verifier').value = m.verifier;
-    document.getElementById('mod-video').value = m.videoUrl;
-    document.getElementById('mod-desc').value = m.description || '';
     document.getElementById('mod-form-title').textContent = `Editing: ${m.name}`;
     document.getElementById('cancel-edit-btn').style.display = 'inline-block';
+    updateModFormLabels();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  window.resetModForm = function() {
+    document.getElementById('mod-form').reset();
+    document.getElementById('edit-mod-id').value = '';
+    document.getElementById('mod-form-title').textContent = 'Add New Mod to List';
+    document.getElementById('cancel-edit-btn').style.display = 'none';
+    updateModFormLabels();
+  };
+
+  window.updateModFormLabels = function() {
+    const cat = document.getElementById('mod-category').value;
+    const label = document.getElementById('mod-rank-label');
+    if (label) {
+      label.textContent = cat === 'igl' ? 'Future Position (#)' : 'Rank (# Position)';
+    }
+  };
+
 
   window.resetModForm = function() {
     document.getElementById('mod-form').reset();
