@@ -169,9 +169,27 @@
       gap: 10px;
       max-height: 290px;
       overflow-y: auto;
-      padding-right: 6px;
+      padding-right: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: #2f3340 transparent;
     }
-    .completed-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+    /* Кастомный тёмный скроллбар под тему сайта */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2f3340;
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #464c5e;
+    }
+leted-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 
     @media (max-width: 640px) {
       .mod-row { flex-direction: column; }
@@ -777,19 +795,28 @@ renderList();
     return `<span class="tag" style="margin-right:4px; cursor:pointer;" onclick="event.stopPropagation(); openClanDetails('${clan.id}')">[${escapeHtml(clan.tag)}]</span>`;
   }
 
-   function getPlayerCompletedMods(userId, mode = 'unlimited', allowDuplicates = false) {
+  function getPlayerCompletedMods(userId, mode = 'unlimited') {
     const modMap = {}; allMods.forEach(m => modMap[m.id] = m);
     const list = [];
 
-    const userRuns = approvedRuns.filter(r => r.userId === userId).sort((a, b) => {
-      const mA = modMap[a.modId];
-      const mB = modMap[b.modId];
-      if (!mA || !mB) return 0;
-      if (mode === 'unlimited' && mA.category !== mB.category) {
-        return mA.category === 'unlimited' ? -1 : 1;
+    approvedRuns.filter(r => r.userId === userId).forEach(r => {
+      const m = modMap[r.modId];
+      if (!m || m.category === 'igl') return;
+
+      let isMatch = false;
+      if (mode === 'main') isMatch = (m.category === 'main');
+      else if (mode === 'unlimited') isMatch = (m.category === 'unlimited');
+      else if (mode === 'gcl') isMatch = (m.category === 'gcl');
+      else if (mode === 'all') isMatch = true;
+
+      if (isMatch && !list.some(x => x.id === m.id)) {
+        list.push({ ...m, pts: calculatePoints(m.rank), videoUrl: r.videoUrl, runId: r.id });
       }
-      return 0;
     });
+
+    return list.sort((a, b) => b.pts - a.pts);
+  }
+
 
     userRuns.forEach(r => {
       const m = modMap[r.modId];
