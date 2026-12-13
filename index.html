@@ -1622,14 +1622,17 @@ ${renderClanTag(u.id)}
 
   }
 
-  window.approveRun = async function(runId) {
+   window.approveRun = async function(runId) {
     const run = pendingRuns.find(r => r.id === runId);
+    if (!run) return;
+
     await updateDoc(doc(db, 'runs', runId), { status: 'approved' });
 
-    if (run && run.modCategory === 'main') {
-      const cleanName = (run.modName || '').trim().toLowerCase();
+    const sourceMod = allMods.find(m => m.id === run.modId);
+    const category = sourceMod ? sourceMod.category : run.modCategory;
 
-      // Проверяем наличие такого же мода в Unlimited List и в GCL
+    if (category === 'main') {
+      const cleanName = (sourceMod ? sourceMod.name : run.modName || '').trim().toLowerCase();
       const mirrorCategories = ['unlimited', 'gcl'];
 
       for (const cat of mirrorCategories) {
@@ -1655,6 +1658,7 @@ ${renderClanTag(u.id)}
 
     await loadAllData();
   };
+
 
 
 
