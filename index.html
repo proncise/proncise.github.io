@@ -269,7 +269,7 @@
       <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
         <div class="seg-control">
           <button class="seg-btn active" id="btn-lb-main" onclick="setLeaderboardMode('main')">Main List</button>
-          <button class="seg-btn" id="btn-lb-unlimited" onclick="setLeaderboardMode('unlimited')">Unlimited (Main + Unlim)</button>
+          <button class="seg-btn" id="btn-lb-unlimited" onclick="setLeaderboardMode('unlimited')">Unlimited List</button>
           <button class="seg-btn" id="btn-lb-gcl" onclick="setLeaderboardMode('gcl')">Challenges (GCL)</button>
         </div>
         <span style="color:var(--text-dim); font-size:13px;" id="lb-desc">Points from Main List completions only</span>
@@ -291,7 +291,7 @@
       <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
         <div class="seg-control">
           <button class="seg-btn" id="btn-clb-main" onclick="setClanLbMode('main')">Main List</button>
-          <button class="seg-btn active" id="btn-clb-unlimited" onclick="setClanLbMode('unlimited')">Unlimited (Main + Unlim)</button>
+          <button class="seg-btn active" id="btn-clb-unlimited" onclick="setClanLbMode('unlimited')">Unlimited List</button>
           <button class="seg-btn" id="btn-clb-gcl" onclick="setClanLbMode('gcl')">Challenges (GCL)</button>
         </div>
         <input type="text" class="input-sm" id="search-clans" placeholder="Search clan or [TAG]..." oninput="renderClansPage()" />
@@ -968,7 +968,7 @@ ${renderClanTag(u.id)}
 
         <div class="seg-control" style="margin-bottom:16px;">
           <button class="seg-btn ${mode === 'main' ? 'active' : ''}" onclick="openPlayerProfile('${u.id}', 'main')">Main List</button>
-          <button class="seg-btn ${mode === 'unlimited' ? 'active' : ''}" onclick="openPlayerProfile('${u.id}', 'unlimited')">Unlimited (Main + Unlim)</button>
+          <button class="seg-btn ${mode === 'unlimited' ? 'active' : ''}" onclick="openPlayerProfile('${u.id}', 'unlimited')">Unlimited List</button>
           <button class="seg-btn ${mode === 'gcl' ? 'active' : ''}" onclick="openPlayerProfile('${u.id}', 'gcl')">Challenges (GCL)</button>
         </div>
 
