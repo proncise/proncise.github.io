@@ -189,7 +189,8 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #464c5e;
     }
-leted-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .completed-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  
 
     @media (max-width: 640px) {
       .mod-row { flex-direction: column; }
@@ -818,33 +819,6 @@ renderList();
   }
 
 
-    userRuns.forEach(r => {
-      const m = modMap[r.modId];
-      if (!m || m.category === 'igl') return;
-
-      let isMatch = false;
-      if (mode === 'main') isMatch = (m.category === 'main');
-      else if (mode === 'unlimited') isMatch = (m.category === 'main' || m.category === 'unlimited');
-      else if (mode === 'gcl') isMatch = (m.category === 'gcl');
-      else if (mode === 'all') isMatch = true;
-
-      if (isMatch && !list.some(x => x.id === m.id)) {
-        if (mode === 'unlimited' && !allowDuplicates) {
-          const cleanName = (m.name || '').trim().toLowerCase();
-          if (list.some(x => (x.name || '').trim().toLowerCase() === cleanName)) return;
-        }
-        list.push({ ...m, pts: calculatePoints(m.rank), videoUrl: r.videoUrl, runId: r.id });
-      }
-    });
-
-    return list.sort((a, b) => {
-      if (mode === 'unlimited' && a.category !== b.category) {
-        return a.category === 'unlimited' ? -1 : 1;
-      }
-      return b.pts - a.pts;
-    });
-  }
-
 
 
   function renderMyProfile() {
@@ -1069,6 +1043,7 @@ ${renderClanTag(u.id)}
       const topClass = mod.rank === 1 ? 'top-1' : mod.rank === 2 ? 'top-2' : mod.rank === 3 ? 'top-3' : '';
       return `
         <div class="mod-row ${topClass}" onclick="openModDetails('${mod.id}')">
+        mod.category === 'gcl' ? 'Challenges List (GCL)' :
       
           <div class="mod-preview">
             ${thumb ? `<img src="${thumb}" alt="${escapeHtml(mod.name)}" />` : '<span style="color:var(--text-dim);font-size:12.5px;">No Preview</span>'}
@@ -1764,9 +1739,17 @@ ${renderClanTag(u.id)}
     await loadAllData();
   };
 
-  window.editMod = function(modId) {
+    window.editMod = function(modId) {
     const m = allMods.find(x => x.id === modId);
     if (!m) return;
+    document.getElementById('edit-mod-id').value = m.id;
+    document.getElementById('mod-name').value = m.name;
+    document.getElementById('mod-category').value = m.category;
+    document.getElementById('mod-rank').value = m.rank;
+    document.getElementById('mod-creator').value = m.creator;
+    document.getElementById('mod-verifier').value = m.verifier;
+    document.getElementById('mod-video').value = m.videoUrl;
+    document.getElementById('mod-desc').value = m.description || '';
     document.getElementById('mod-form-title').textContent = `Editing: ${m.name}`;
     document.getElementById('cancel-edit-btn').style.display = 'inline-block';
     updateModFormLabels();
@@ -1789,19 +1772,6 @@ ${renderClanTag(u.id)}
     }
   };
 
-
-  window.resetModForm = function() {
-    document.getElementById('mod-form').reset();
-    document.getElementById('edit-mod-id').value = '';
-    document.getElementById('mod-form-title').textContent = 'Add New Mod to List';
-    document.getElementById('cancel-edit-btn').style.display = 'none';
-  };
-
-  window.deleteMod = async function(modId) {
-    const target = allMods.find(x => x.id === modId);
-    if (!target || !confirm(`Delete "${target.name}" permanently?`)) return;
-
-    await deleteDoc(doc(db, 'mods', modId));
 
     // Сдвигаем оставшиеся моды в этой категории вверх, чтобы не было дыр в нумерации
     const remaining = allMods
