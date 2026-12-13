@@ -185,6 +185,7 @@
       <button class="nav-tab" data-page="igl" onclick="switchPage('igl')">Impossible List</button>
       <button class="nav-tab" data-page="gcl" onclick="switchPage('gcl')">Challenges List</button>
       <button class="nav-tab" data-page="leaderboard" onclick="switchPage('leaderboard')">Leaderboard</button>
+      <button class="nav-tab" data-page="clans" onclick="switchPage('clans')">Clans</button>
       <button class="nav-tab" data-page="submit" onclick="switchPage('submit')">Submit a Run</button>
       <button class="nav-tab" id="nav-profile" data-page="profile" style="display:none;" onclick="switchPage('profile')">My Profile</button>
       <button class="nav-tab staff-tab" id="nav-staff" data-page="staff" style="display:none;" onclick="switchPage('staff')">Staff Tools</button>
@@ -257,6 +258,47 @@
       </table>
     </div>
   </section>
+
+    <!-- 3.5 CLANS & CLAN LEADERBOARD -->
+  <section id="page-clans" class="page">
+    <div class="toolbar">
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <div class="seg-control">
+          <button class="seg-btn" id="btn-clb-main" onclick="setClanLbMode('main')">Main List</button>
+          <button class="seg-btn active" id="btn-clb-unlimited" onclick="setClanLbMode('unlimited')">Unlimited (Main + Unlim)</button>
+          <button class="seg-btn" id="btn-clb-gcl" onclick="setClanLbMode('gcl')">Challenges (GCL)</button>
+        </div>
+        <input type="text" class="input-sm" id="search-clans" placeholder="Search clan or [TAG]..." oninput="renderClansPage()" />
+      </div>
+      <div id="clan-header-action"></div>
+    </div>
+
+    <div style="padding:0;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:70px;">#</th>
+            <th>Clan</th>
+            <th>Leader</th>
+            <th style="width:120px;">Members</th>
+            <th style="width:110px;">Type</th>
+            <th style="width:120px; text-align:right;">Points</th>
+          </tr>
+        </thead>
+        <tbody id="clan-leaderboard-body">
+          <tr><td colspan="6" class="muted-center">Loading clans...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CLAN MODAL (VIEW / CREATE) -->
+  <div class="backdrop" id="clan-modal" onclick="if(event.target===this) closeModal('clan-modal')">
+    <div class="dialog" style="position:relative;">
+      <button class="x-btn" onclick="closeModal('clan-modal')" style="position:absolute; top:18px; right:18px;">&times;</button>
+      <div id="modal-clan-body"></div>
+    </div>
+  </div>
 
 
   <!-- 4. SUBMIT A RUN -->
@@ -518,6 +560,8 @@
   let pendingRuns = [];
   let allUsers = [];
     let currentListMode = 'main';
+    let allClans = [];
+  let currentClanLbMode = 'unlimited';
   let currentLbMode = 'main';
   let authMode = 'login';
 
@@ -532,6 +576,7 @@
       gcl: 'Separate points ranking for Granny Challenges List (GCL)'
     };
     document.getElementById('lb-desc').textContent = descs[mode];
+    {renderClanTag(p.id)}
     renderLeaderboard();
   };
 
@@ -699,16 +744,29 @@
       const usersSnap = await getDocs(collection(db, 'users'));
       allUsers = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
+            const clansSnap = await getDocs(collection(db, 'clans'));
+      allClans = clansSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
 renderList();
       renderIGL();
       renderGCL();
       renderLeaderboard();
+      renderClansPage();
       populateSubmitDropdown();
       if (currentUserProfile) renderMyProfile();
       if (currentUserProfile?.isStaff) renderStaffPanel();
     } catch (err) {
       console.error("Error loading data:", err);
     }
+  }
+  function getUserClan(userId) {
+    return allClans.find(c => Array.isArray(c.members) && c.members.includes(userId)) || null;
+  }
+
+  function renderClanTag(userId) {
+    const clan = getUserClan(userId);
+    if (!clan) return '';
+    return `<span class="tag" style="margin-right:4px; cursor:pointer;" onclick="event.stopPropagation(); openClanDetails('${clan.id}')">[${escapeHtml(clan.tag)}]</span>`;
   }
 
   function getPlayerCompletedMods(userId, mode = 'unlimited') {
@@ -866,6 +924,9 @@ renderList();
           <div class="profile-avatar">${avatarInner}</div>
           <div class="profile-name-row">
             ${renderFlag(u.country, 24)}
+            ${renderFlag(u.country, 24)}
+${renderClanTag(u.id)}
+<h2>${escapeHtml(u.username)}</h2>
             <h2>${escapeHtml(u.username)}</h2>
             ${u.isStaff ? '<span class="tag tag-staff">STAFF</span>' : ''}
           </div>
@@ -1092,6 +1153,87 @@ renderList();
         </tr>`;
     }).join('');
   }
+
+
+  ${actionBtn}
+${c.description ? escapeHtml(c.description) : 'No clan description provided.'}
+Clan Roster
+${memberRows}
+${requestsSection}
+`;
+document.getElementById('clan-modal').classList.add('open');
+};
+window.joinClan = async function(clanId) {
+if (!currentUser  getUserClan(currentUser.uid)) return;
+const c = allClans.find(x => x.id === clanId);
+if (!c  c.isOpen === false) return;
+const members = Array.isArray(c.members) ? [...c.members] : [];
+if (members.length >= (c.maxMembers  20)) return alert('Clan is already full!');
+if (!members.includes(currentUser.uid)) members.push(currentUser.uid);
+await updateDoc(doc(db, 'clans', clanId), { members });
+await loadAllData();
+openClanDetails(clanId);
+};
+window.requestJoinClan = async function(clanId) {
+if (!currentUser  getUserClan(currentUser.uid)) return;
+const c = allClans.find(x => x.id === clanId);
+if (!c) return;
+const pending = Array.isArray(c.pendingRequests) ? [...c.pendingRequests] : [];
+if (!pending.includes(currentUser.uid)) pending.push(currentUser.uid);
+await updateDoc(doc(db, 'clans', clanId), { pendingRequests: pending });
+await loadAllData();
+openClanDetails(clanId);
+};
+window.handleClanRequest = async function(clanId, targetUid, accept) {
+const c = allClans.find(x => x.id === clanId);
+if (!c  c.leaderId !== currentUser?.uid) return;
+const pending = (c.pendingRequests  []).filter(id => id !== targetUid);
+const members = Array.isArray(c.members) ? [...c.members] : [];
+if (accept) {
+if (members.length >= (c.maxMembers  20)) return alert('Clan member limit reached!');
+if (getUserClan(targetUid)) {
+alert('This player already joined another clan.');
+} else if (!members.includes(targetUid)) {
+members.push(targetUid);
+}
+}
+await updateDoc(doc(db, 'clans', clanId), { members, pendingRequests: pending });
+await loadAllData();
+openClanDetails(clanId);
+};
+window.kickClanMember = async function(clanId, targetUid) {
+const c = allClans.find(x => x.id === clanId);
+if (!c  c.leaderId !== currentUser?.uid  targetUid === c.leaderId) return;
+if (!confirm('Kick this player from the clan?')) return;
+const members = (c.members  []).filter(id => id !== targetUid);
+await updateDoc(doc(db, 'clans', clanId), { members });
+await loadAllData();
+openClanDetails(clanId);
+};
+window.leaveClan = async function(clanId) {
+const c = allClans.find(x => x.id === clanId);
+if (!c  !currentUser  c.leaderId === currentUser.uid) return;
+if (!confirm('Leave this clan?')) return;
+const members = (c.members  []).filter(id => id !== currentUser.uid);
+await updateDoc(doc(db, 'clans', clanId), { members });
+await loadAllData();
+openClanDetails(clanId);
+};
+window.toggleClanPrivacy = async function(clanId) {
+const c = allClans.find(x => x.id === clanId);
+if (!c  c.leaderId !== currentUser?.uid) return;
+await updateDoc(doc(db, 'clans', clanId), { isOpen: c.isOpen === false });
+await loadAllData();
+openClanDetails(clanId);
+};
+window.deleteClan = async function(clanId) {
+const c = allClans.find(x => x.id === clanId);
+if (!c || (c.leaderId !== currentUser?.uid && !currentUserProfile?.isStaff)) return;
+if (!confirm(Disband clan [${c.tag}] ${c.name} permanently?)) return;
+await deleteDoc(doc(db, 'clans', clanId));
+closeModal('clan-modal');
+await loadAllData();
+};
 
   function populateSubmitDropdown() {
     const sel = document.getElementById('submit-mod-select');
