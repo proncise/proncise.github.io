@@ -773,7 +773,6 @@ renderList();
     const modMap = {}; allMods.forEach(m => modMap[m.id] = m);
     const list = [];
 
-    // Сначала сортируем прохождения так, чтобы в режиме 'unlimited' моды из Unlimited List шли первыми
     const userRuns = approvedRuns.filter(r => r.userId === userId).sort((a, b) => {
       const mA = modMap[a.modId];
       const mB = modMap[b.modId];
@@ -795,14 +794,22 @@ renderList();
       else if (mode === 'all') isMatch = true;
 
       if (isMatch && !list.some(x => x.id === m.id)) {
-        // В режиме 'unlimited' не дублируем одинаковый мод по названию, если он уже учтён
         if (mode === 'unlimited') {
           const cleanName = (m.name || '').trim().toLowerCase();
           if (list.some(x => (x.name || '').trim().toLowerCase() === cleanName)) return;
         }
         list.push({ ...m, pts: calculatePoints(m.rank), videoUrl: r.videoUrl, runId: r.id });
- });
       }
+    });
+
+    return list.sort((a, b) => {
+      if (mode === 'unlimited' && a.category !== b.category) {
+        return a.category === 'unlimited' ? -1 : 1;
+      }
+      return b.pts - a.pts;
+    });
+  }
+
       
 
     return list.sort((a, b) => {
