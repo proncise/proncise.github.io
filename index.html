@@ -769,7 +769,7 @@ renderList();
     return `<span class="tag" style="margin-right:4px; cursor:pointer;" onclick="event.stopPropagation(); openClanDetails('${clan.id}')">[${escapeHtml(clan.tag)}]</span>`;
   }
 
-   function getPlayerCompletedMods(userId, mode = 'unlimited') {
+  function getPlayerCompletedMods(userId, mode = 'unlimited') {
     const modMap = {}; allMods.forEach(m => modMap[m.id] = m);
     const list = [];
 
@@ -802,15 +802,14 @@ renderList();
       }
     });
 
-
-     return list.sort((a, b) => {
+    return list.sort((a, b) => {
       if (mode === 'unlimited' && a.category !== b.category) {
         return a.category === 'unlimited' ? -1 : 1;
       }
       return b.pts - a.pts;
     });
-
   }
+
 
   function renderMyProfile() {
     if (!currentUserProfile || !currentUser) return;
