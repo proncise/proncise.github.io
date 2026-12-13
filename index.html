@@ -769,7 +769,7 @@ renderList();
     return `<span class="tag" style="margin-right:4px; cursor:pointer;" onclick="event.stopPropagation(); openClanDetails('${clan.id}')">[${escapeHtml(clan.tag)}]</span>`;
   }
 
-  function getPlayerCompletedMods(userId, mode = 'unlimited') {
+   function getPlayerCompletedMods(userId, mode = 'unlimited', allowDuplicates = false) {
     const modMap = {}; allMods.forEach(m => modMap[m.id] = m);
     const list = [];
 
@@ -794,7 +794,7 @@ renderList();
       else if (mode === 'all') isMatch = true;
 
       if (isMatch && !list.some(x => x.id === m.id)) {
-        if (mode === 'unlimited') {
+        if (mode === 'unlimited' && !allowDuplicates) {
           const cleanName = (m.name || '').trim().toLowerCase();
           if (list.some(x => (x.name || '').trim().toLowerCase() === cleanName)) return;
         }
@@ -809,6 +809,7 @@ renderList();
       return b.pts - a.pts;
     });
   }
+
 
 
   function renderMyProfile() {
@@ -915,8 +916,10 @@ renderList();
     const rankIdx = allRanked.findIndex(x => x.id === userId);
     const rankStr = rankIdx !== -1 ? `#${rankIdx + 1}` : 'Unranked';
 
-    const completed = getPlayerCompletedMods(userId, mode);
-    const totalPts = completed.reduce((s, m) => s + m.pts, 0);
+    const completedForPoints = getPlayerCompletedMods(userId, mode, false);
+    const completed = getPlayerCompletedMods(userId, mode, true);
+    const totalPts = completedForPoints.reduce((s, m) => s + m.pts, 0);
+    
     const gclPts = getPlayerCompletedMods(userId, 'gcl').reduce((s, m) => s + m.pts, 0);
     const hardest = completed.length ? `#${completed[0].rank} ${completed[0].name}` : 'None';
     const initial = (u.username || '?')[0].toUpperCase();
