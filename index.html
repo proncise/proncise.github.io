@@ -803,7 +803,6 @@ renderList();
     });
 
 
-
      return list.sort((a, b) => {
       if (mode === 'unlimited' && a.category !== b.category) {
         return a.category === 'unlimited' ? -1 : 1;
@@ -812,8 +811,6 @@ renderList();
     });
 
   }
-
-
 
   function renderMyProfile() {
     if (!currentUserProfile || !currentUser) return;
