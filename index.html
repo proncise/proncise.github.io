@@ -576,7 +576,7 @@
       gcl: 'Separate points ranking for Granny Challenges List (GCL)'
     };
     document.getElementById('lb-desc').textContent = descs[mode];
-    {renderClanTag(p.id)}
+
     renderLeaderboard();
   };
 
@@ -924,9 +924,7 @@ renderList();
           <div class="profile-avatar">${avatarInner}</div>
           <div class="profile-name-row">
             ${renderFlag(u.country, 24)}
-            ${renderFlag(u.country, 24)}
 ${renderClanTag(u.id)}
-<h2>${escapeHtml(u.username)}</h2>
             <h2>${escapeHtml(u.username)}</h2>
             ${u.isStaff ? '<span class="tag tag-staff">STAFF</span>' : ''}
           </div>
@@ -1229,7 +1227,7 @@ openClanDetails(clanId);
 window.deleteClan = async function(clanId) {
 const c = allClans.find(x => x.id === clanId);
 if (!c || (c.leaderId !== currentUser?.uid && !currentUserProfile?.isStaff)) return;
-if (!confirm(Disband clan [${c.tag}] ${c.name} permanently?)) return;
+    if (!confirm('Disband clan [' + c.tag + '] ' + c.name + ' permanently?')) return;
 await deleteDoc(doc(db, 'clans', clanId));
 closeModal('clan-modal');
 await loadAllData();
