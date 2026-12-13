@@ -163,7 +163,14 @@
     .stat-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
     .stat-label { font-size: 11px; text-transform: uppercase; color: var(--text-dim); font-weight: 700; letter-spacing: 0.4px; }
     .stat-val { font-size: 16px; font-weight: 700; color: var(--accent-strong); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .completed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .completed-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
     .completed-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 
     @media (max-width: 640px) {
@@ -539,7 +546,8 @@
     { code: "se", label: "Sweden" },
     { code: "cz", label: "Czechia" },
     { code: "bg", label: "Bulgaria" },
-    { code: "kz", label: "Kazakhstan" }
+    { code: "kz", label: "Kazakhstan" },
+    { code: 'tr', label: "Turkey" }
   ];
 
   function renderFlag(code, size = 20) {
@@ -827,7 +835,7 @@ renderList();
       </div>
       <div style="background:var(--bg); border:1px solid var(--border); border-radius:9px; padding:12px; color:var(--text-dim); font-size:13.5px; margin-bottom:16px; white-space:pre-wrap;">${currentUserProfile.bio ? escapeHtml(currentUserProfile.bio) : 'No description set yet.'}</div>
       <div style="font-weight:700; font-size:13.5px; margin-bottom:8px;">Completed Mods (${completed.length})</div>
-      <div>
+            <div style="max-height: 260px; overflow-y: auto; padding-right: 4px;">
         ${completed.length ? completed.map(m => `<span class="victor-tag"><strong>#${m.rank} ${escapeHtml(m.name)}</strong> (${m.category === 'main' ? 'Main' : 'Unlim'} &bull; ${m.pts} pts)</span>`).join('') : '<span style="color:var(--text-dim); font-size:13px;">No verified completions yet.</span>'}
       </div>
     `;
