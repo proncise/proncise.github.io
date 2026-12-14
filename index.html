@@ -297,6 +297,7 @@
       <button class="nav-tab" id="nav-profile" data-page="profile" style="display:none;" onclick="switchPage('profile')">My Profile</button>
       <button class="nav-tab staff-tab" id="nav-staff" data-page="staff" style="display:none;" onclick="switchPage('staff')">Staff Tools</button>
     </nav>
+          <button class="btn btn-ghost btn-sm" onclick="openThemeModal()" title="Customize Theme & Wallpaper">Theme</button>
     <div class="user-box" id="user-area">
       <button class="btn btn-sm" onclick="openAuthModal()">Login / Register</button>
     </div>
@@ -569,6 +570,51 @@
 <footer>
   Granny Global List &mdash; Independent Community Ranking
 </footer>
+
+    <!-- THEME & WALLPAPER MODAL -->
+  <div class="backdrop" id="theme-modal" onclick="if(event.target===this) closeModal('theme-modal')">
+    <div class="dialog" style="max-width:480px; position:relative;">
+      <button class="x-btn" onclick="closeModal('theme-modal')" style="position:absolute; top:18px; right:18px;">&times;</button>
+      <h2 style="margin-bottom:14px;">Appearance &amp; Wallpaper</h2>
+
+      <div class="stat-label" style="margin-bottom:8px;">Presets</div>
+      <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-bottom:18px;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="applyThemePreset('dark')">Dark (Default)</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="applyThemePreset('light')">Light Mode</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="applyThemePreset('midnight')">Midnight Blue</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="applyThemePreset('crimson')">Crimson Dark</button>
+      </div>
+
+      <div class="stat-label" style="margin-bottom:8px;">Custom Colors</div>
+      <div class="row-2" style="margin-bottom:16px;">
+        <div class="field" style="margin-bottom:0;">
+          <label>Background Color</label>
+          <input type="color" id="theme-bg-picker" class="control" style="height:40px; padding:4px; cursor:pointer;" oninput="updateCustomColor('bg', this.value)" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Accent Color</label>
+          <input type="color" id="theme-accent-picker" class="control" style="height:40px; padding:4px; cursor:pointer;" oninput="updateCustomColor('accent', this.value)" />
+        </div>
+      </div>
+
+      <div class="stat-label" style="margin-bottom:8px;">Custom Site Wallpaper</div>
+      <div class="field">
+        <label>Upload Image from Device</label>
+        <input type="file" id="theme-wallpaper-file" class="control" accept="image/*" style="padding:7px;" onchange="handleWallpaperUpload(this)" />
+      </div>
+      <div class="field">
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-dim); margin-bottom:4px;">
+          <span>Wallpaper Dimming (Readability): <strong id="wallpaper-dim-val" class="mono">75%</strong></span>
+        </div>
+        <input type="range" id="wallpaper-dim-slider" min="0.2" max="0.95" step="0.05" value="0.75" style="width:100%;" oninput="updateWallpaperDim(this.value)" />
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-ghost" style="flex:1;" onclick="resetSiteTheme()">Reset to Default</button>
+        <button type="button" class="btn" style="flex:1;" onclick="closeModal('theme-modal')">Done</button>
+      </div>
+    </div>
+  </div>
 
 <!-- MOD DETAILS MODAL -->
 <div class="backdrop" id="mod-modal" onclick="if(event.target===this) closeModal('mod-modal')">
@@ -2132,13 +2178,127 @@ ${renderClanTag(u.id)}
     await updateDoc(doc(db, 'users', userId), { isStaff: makeStaff });
     await loadAllData();
   };
-;
+
 
 
   function escapeHtml(str) {
     if (!str) return '';
     return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
+  const THEME_STORAGE_KEY = 'ggl_site_theme_v1';
+
+  const THEME_PRESETS = {
+    dark: {
+      bg: '#0f1115', surface: '#161920', surfaceAlt: '#1e222b',
+      border: '#272c38', text: '#f0f2f5', textDim: '#8e96a8',
+      accent: '#7c8aff', accentStrong: '#9ba6ff', dim: 0.75
+    },
+    light: {
+      bg: '#f2f4f8', surface: '#ffffff', surfaceAlt: '#e8ecf3',
+      border: '#d3d9e6', text: '#14171f', textDim: '#5c6578',
+      accent: '#4f5de6', accentStrong: '#3b48cc', dim: 0.35
+    },
+    midnight: {
+      bg: '#090d16', surface: '#0f1626', surfaceAlt: '#162036',
+      border: '#202e4d', text: '#eef3ff', textDim: '#7f91b8',
+      accent: '#38bdf8', accentStrong: '#7dd3fc', dim: 0.75
+    },
+    crimson: {
+      bg: '#130b0d', surface: '#1c1013', surfaceAlt: '#26161a',
+      border: '#3b2128', text: '#f7eff1', textDim: '#a6858e',
+      accent: '#f43f5e', accentStrong: '#fb7185', dim: 0.75
+    }
+  };
+
+  function getSavedTheme() {
+    try {
+      return JSON.parse(localStorage.getItem(THEME_STORAGE_KEY)) || { ...THEME_PRESETS.dark, wallpaper: '' };
+    } catch (_) {
+      return { ...THEME_PRESETS.dark, wallpaper: '' };
+    }
+  }
+
+  function applyThemeState(state) {
+    const r = document.documentElement.style;
+    r.setProperty('--bg', state.bg);
+    r.setProperty('--surface', state.surface);
+    r.setProperty('--surface-alt', state.surfaceAlt);
+    r.setProperty('--border', state.border);
+    r.setProperty('--text', state.text);
+    r.setProperty('--text-dim', state.textDim);
+    r.setProperty('--accent', state.accent);
+    r.setProperty('--accent-strong', state.accentStrong);
+
+    if (state.wallpaper) {
+      const dim = typeof state.dim === 'number' ? state.dim : 0.75;
+      document.body.style.backgroundImage = `linear-gradient(rgba(10, 12, 16, ${dim}), rgba(10, 12, 16, ${dim})), url("${state.wallpaper}")`;
+    } else {
+      document.body.style.backgroundImage = 'none';
+    }
+
+    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(state));
+  }
+
+  window.openThemeModal = function() {
+    const st = getSavedTheme();
+    const bgInp = document.getElementById('theme-bg-picker');
+    const accInp = document.getElementById('theme-accent-picker');
+    const dimSlider = document.getElementById('wallpaper-dim-slider');
+    const dimVal = document.getElementById('wallpaper-dim-val');
+    if (bgInp) bgInp.value = st.bg || '#0f1115';
+    if (accInp) accInp.value = st.accent || '#7c8aff';
+    const dim = typeof st.dim === 'number' ? st.dim : 0.75;
+    if (dimSlider) dimSlider.value = dim;
+    if (dimVal) dimVal.textContent = `${Math.round(dim * 100)}%`;
+    document.getElementById('theme-modal').classList.add('open');
+  };
+
+  window.applyThemePreset = function(presetName) {
+    const current = getSavedTheme();
+    const preset = THEME_PRESETS[presetName] || THEME_PRESETS.dark;
+    applyThemeState({ ...preset, wallpaper: current.wallpaper || '' });
+    openThemeModal();
+  };
+
+  window.updateCustomColor = function(type, hex) {
+    const st = getSavedTheme();
+    if (type === 'bg') {
+      st.bg = hex;
+      st.surface = hex;
+    } else if (type === 'accent') {
+      st.accent = hex;
+      st.accentStrong = hex;
+    }
+    applyThemeState(st);
+  };
+
+  window.handleWallpaperUpload = async function(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const compressed = await compressImage(file, 1600, 900, 0.82);
+    const st = getSavedTheme();
+    st.wallpaper = compressed;
+    if (typeof st.dim !== 'number') st.dim = 0.75;
+    applyThemeState(st);
+  };
+
+  window.updateWallpaperDim = function(val) {
+    const st = getSavedTheme();
+    st.dim = parseFloat(val) || 0.75;
+    const lbl = document.getElementById('wallpaper-dim-val');
+    if (lbl) lbl.textContent = `${Math.round(st.dim * 100)}%`;
+    applyThemeState(st);
+  };
+
+  window.resetSiteTheme = function() {
+    localStorage.removeItem(THEME_STORAGE_KEY);
+    const fileInp = document.getElementById('theme-wallpaper-file');
+    if (fileInp) fileInp.value = '';
+    applyThemeState({ ...THEME_PRESETS.dark, wallpaper: '' });
+    openThemeModal();
+  };
+
+  applyThemeState(getSavedTheme());
 
 </script>
 </body>
