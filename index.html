@@ -337,7 +337,7 @@
       </div>
       <form id="submit-form" onsubmit="handleRunSubmit(event)">
         <div class="field">
-          <label>Select Mod (Main / Unlimited)</label>
+          <label>Select Mod (Unlimited / GCL)</label>
           <select class="control" id="submit-mod-select" required></select>
         </div>
         <div class="field">
@@ -1522,14 +1522,15 @@ ${renderClanTag(u.id)}
   };
 
  
-  function populateSubmitDropdown() {
+   function populateSubmitDropdown() {
     const sel = document.getElementById('submit-mod-select');
-    const list = allMods.filter(m => m.category === 'main' || m.category === 'unlimited' || m.category === 'gcl');
+    const list = allMods.filter(m => m.category === 'unlimited' || m.category === 'gcl');
     sel.innerHTML = list.length ? list.map(m => {
-      const tag = m.category === 'main' ? 'Main' : m.category === 'unlimited' ? 'Unlimited' : 'GCL';
+      const tag = m.category === 'unlimited' ? 'Unlimited' : 'GCL';
       return `<option value="${m.id}">[#${m.rank} ${tag}] ${escapeHtml(m.name)}</option>`;
     }).join('') : `<option value="">No mods yet</option>`;
   }
+
 
 
   window.handleRunSubmit = async function(e) {
@@ -1656,9 +1657,9 @@ ${renderClanTag(u.id)}
     const sourceMod = allMods.find(m => m.id === run.modId);
     const category = sourceMod ? sourceMod.category : run.modCategory;
 
-    if (category === 'main') {
+        if (category === 'unlimited') {
       const cleanName = (sourceMod ? sourceMod.name : run.modName || '').trim().toLowerCase();
-      const mirrorCategories = ['unlimited', 'gcl'];
+            const mirrorCategories = ['main', 'gcl'];
 
       for (const cat of mirrorCategories) {
         const targetMod = allMods.find(m => m.category === cat && (m.name || '').trim().toLowerCase() === cleanName);
