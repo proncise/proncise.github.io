@@ -464,7 +464,15 @@
       </div>
 
       <div class="panel">
-        <h3>All Existing Mods</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+          <h3 style="margin:0;">All Existing Mods</h3>
+          <div class="seg-control">
+            <button type="button" class="seg-btn active" id="btn-smod-main" onclick="setStaffModTab('main')">Main</button>
+            <button type="button" class="seg-btn" id="btn-smod-unlimited" onclick="setStaffModTab('unlimited')">Unlimited</button>
+            <button type="button" class="seg-btn" id="btn-smod-gcl" onclick="setStaffModTab('gcl')">Challenge</button>
+            <button type="button" class="seg-btn" id="btn-smod-igl" onclick="setStaffModTab('igl')">IGL</button>
+          </div>
+        </div>
         <div id="staff-mods-list"></div>
       </div>
     </div>
@@ -591,6 +599,16 @@
   let currentClanLbMode = 'unlimited';
   let currentLbMode = 'main';
   let authMode = 'login';
+  let currentStaffModTab = 'main';
+
+  window.setStaffModTab = function(tab) {
+    currentStaffModTab = tab;
+    ['main', 'unlimited', 'gcl', 'igl'].forEach(t => {
+      const btn = document.getElementById(`btn-smod-${t}`);
+      if (btn) btn.classList.toggle('active', t === tab);
+    });
+    renderStaffPanel();
+  };
 
   window.setLeaderboardMode = (mode) => {
     currentLbMode = mode;
@@ -1662,10 +1680,14 @@ ${renderClanTag(u.id)}
     }
 
     const modsEl = document.getElementById('staff-mods-list');
-    if (allMods.length === 0) {
-      modsEl.innerHTML = `<p style="color:var(--text-dim);">No mods added yet.</p>`;
+    const filteredStaffMods = allMods
+      .filter(m => m.category === currentStaffModTab)
+      .sort((a, b) => a.rank - b.rank);
+
+    if (filteredStaffMods.length === 0) {
+      modsEl.innerHTML = `<p style="color:var(--text-dim);">No mods in this category yet.</p>`;
     } else {
-      modsEl.innerHTML = allMods.map(m => `
+      modsEl.innerHTML = filteredStaffMods.map(m => `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:10px 0; border-bottom:1px solid var(--border);">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span class="tag">${m.category.toUpperCase()}</span>
@@ -1679,6 +1701,7 @@ ${renderClanTag(u.id)}
         </div>
       `).join('');
     }
+
 
     const OWNER_UID = "kCAIziSjqgfE8thXN9U3MIuTQ8G2";
     const isOwner = currentUser && currentUser.uid === OWNER_UID;
