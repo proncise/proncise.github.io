@@ -983,6 +983,23 @@ ${renderClanTag(u.id)}
           <div class="stat-label" style="margin-bottom:6px;">About Player</div>
           <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px; color:var(--text-dim); font-size:13.5px; white-space:pre-wrap; line-height:1.55;">${u.bio ? escapeHtml(u.bio) : 'This player has not written a bio yet.'}</div>
         </div>
+        
+              ${currentUserProfile?.isStaff ? `
+        <div style="margin-bottom:20px; padding:14px; background:var(--bg); border:1px solid var(--border); border-radius:10px;">
+          <div class="stat-label" style="margin-bottom:10px; color:var(--warn);">Staff: Add Completed Mod to Profile</div>
+          <form onsubmit="addPlayerRunFromProfile(event, '${u.id}')" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select class="control" id="staff-add-mod-id" style="flex:1; min-width:200px;" required>
+              ${allMods
+                .filter(m => m.category === 'unlimited' || m.category === 'gcl')
+                .map(m => `<option value="${m.id}">[#${m.rank} ${m.category === 'unlimited' ? 'Unlim' : 'GCL'}] ${escapeHtml(m.name)}</option>`)
+                .join('')}
+            </select>
+            <input type="url" class="control" id="staff-add-mod-url" placeholder="YouTube / Video URL..." style="flex:1; min-width:200px;" required />
+            <button type="submit" class="btn btn-ok btn-sm">Add Run</button>
+          </form>
+        </div>
+      ` : ''}
+
 
         <div>
           <div class="stat-label" style="margin-bottom:10px;">Completed Mods (${completed.length})</div>
@@ -1014,6 +1031,57 @@ ${renderClanTag(u.id)}
     document.getElementById('player-modal').classList.add('open');
   };
 
+  window.addPlayerRunFromProfile = async function(e, userId) {
+    e.preventDefault();
+    if (!currentUserProfile?.isStaff) return;
+
+    const targetUser = allUsers.find(u => u.id === userId);
+    const modId = document.getElementById('staff-add-mod-id').value;
+    const videoUrl = document.getElementById('staff-add-mod-url').value.trim();
+    const sourceMod = allMods.find(m => m.id === modId);
+    if (!targetUser || !sourceMod || !videoUrl) return;
+
+    if (approvedRuns.some(r => r.userId === userId && r.modId === sourceMod.id)) {
+      alert('This player already has this mod completed!');
+      return;
+    }
+
+    await addDoc(collection(db, 'runs'), {
+      userId: targetUser.id,
+      username: targetUser.username,
+      modId: sourceMod.id,
+      modName: sourceMod.name,
+      modCategory: sourceMod.category,
+      videoUrl: videoUrl,
+      notes: 'Added by staff',
+      status: 'approved',
+      createdAt: Date.now()
+    });
+
+    if (sourceMod.category === 'unlimited') {
+      const normalize = (str) => (str || '').replace(/\s*\(.*?\)\s*/g, '').trim().toLowerCase();
+      const cleanName = normalize(sourceMod.name);
+      for (const cat of ['main', 'gcl']) {
+        const mirrorMod = allMods.find(m => m.category === cat && normalize(m.name) === cleanName);
+        if (mirrorMod && !approvedRuns.some(r => r.userId === userId && r.modId === mirrorMod.id)) {
+          await addDoc(collection(db, 'runs'), {
+            userId: targetUser.id,
+            username: targetUser.username,
+            modId: mirrorMod.id,
+            modName: mirrorMod.name,
+            modCategory: cat,
+            videoUrl: videoUrl,
+            notes: 'Added by staff (auto-mirror)',
+            status: 'approved',
+            createdAt: Date.now()
+          });
+        }
+      }
+    }
+
+    await loadAllData();
+    openPlayerProfile(userId);
+  };
 
   
   window.removePlayerRunFromProfile = async function(runId, userId) {
@@ -1628,11 +1696,9 @@ ${renderClanTag(u.id)}
         actionHtml = `<button class="btn btn-ghost btn-sm" onclick="toggleUserStaff('${u.id}', ${!u.isStaff})">
           ${u.isStaff ? 'Remove Staff' : 'Make Staff'}
         </button>`;
-      } else if (!u.isStaff) {
-        actionHtml = `<button class="btn btn-ghost btn-sm" onclick="toggleUserStaff('${u.id}', true)">Make Staff</button>`;
-      } else {
-        actionHtml = '<span style="color:var(--text-dim); font-size:12.5px;">Staff member</span>';
-      }
+        } else {
+     actionHtml = `<span style="color:var(--text-dim); font-size:12.5px;">${u.isStaff ? 'Staff member' : 'Player'}</span>`;
+   }
 
       return `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
@@ -1797,14 +1863,14 @@ ${renderClanTag(u.id)}
 
   window.toggleUserStaff = async function(userId, makeStaff) {
     const OWNER_UID = "kCAIziSjqgfE8thXN9U3MIuTQ8G2";
-    if (!currentUserProfile?.isStaff) return;
-    if (userId === OWNER_UID || (!makeStaff && currentUser.uid !== OWNER_UID)) {
-      alert('Only the site owner can remove staff permissions.');
+    if (!currentUser || currentUser.uid !== OWNER_UID || userId === OWNER_UID) {
+      alert('Only the site owner can manage staff permissions.');
       return;
     }
     await updateDoc(doc(db, 'users', userId), { isStaff: makeStaff });
     await loadAllData();
   };
+;
 
 
   function escapeHtml(str) {
