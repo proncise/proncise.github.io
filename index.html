@@ -151,9 +151,9 @@
     footer { border-top: 1px solid var(--border); padding: 16px; text-align: center; font-size: 12.5px; color: var(--text-dim); background: var(--surface); }
 
     /* Large Profile Dialog */
-    .profile-dialog { max-width: 780px; padding: 0; overflow: hidden; }
+    .profile-dialog { max-width: 960px; width: 95%; padding: 0; overflow-y: auto; max-height: 92vh; }
     .profile-banner {
-      height: 165px;
+      height: 205px;
       background-color: #161820;
       background-image: linear-gradient(135deg, #272b36 0%, #181a20 100%);
       border-bottom: 1px solid var(--border);
@@ -172,7 +172,7 @@
       -webkit-user-drag: none;
     }
     .profile-banner .x-btn { position: absolute; top: 14px; right: 14px; z-index: 2; }
-    .profile-content { padding: 0 28px 28px 28px; }
+    .profile-content { padding: 0 32px 34px 32px; }
     .profile-top { display: flex; align-items: flex-end; gap: 18px; margin-top: -38px; margin-bottom: 18px; position: relative; z-index: 1; }
     .profile-avatar {
       width: 82px;
@@ -1304,32 +1304,28 @@ ${renderClanTag(u.id)}
       ` : ''}
 
 
-        <div>
+                <div>
           <div class="stat-label" style="margin-bottom:10px;">Completed Mods (${completed.length})</div>
-          ${completed.length ? `
-            <div class="completed-grid">
-              ${completed.map(m => {
-                const catLabel = m.category === 'main' ? 'Main List' : m.category === 'unlimited' ? 'Unlimited' : 'GCL';
-                const delBtn = currentUserProfile?.isStaff
-                  ? `<button onclick="removePlayerRunFromProfile('${m.runId}', '${u.id}')" class="btn btn-danger btn-sm" title="Remove run (Staff)">Remove</button>`
-                  : '';
-                return `
-                  <div class="completed-card">
-                    <div>
-                      <div style="font-weight:700; font-size:14px;"><span class="mono" style="color:var(--accent-strong);">#${m.rank}</span> ${escapeHtml(m.name)}</div>
-                      <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">${catLabel} &bull; <span class="mono">${m.pts} pts</span></div>
-                    </div>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                      <a href="${escapeHtml(m.videoUrl)}" target="_blank" class="btn btn-ghost btn-sm">Video</a>
-                      ${delBtn}
+          <div class="completed-grid">
+            ${completed.length ? completed.map(m => `
+              <div class="completed-card">
+                <div style="display:flex; align-items:center; gap:14px; min-width:0; flex:1;">
+                  <span class="mono" style="font-weight:800; font-size:15px; color:var(--accent-strong); flex-shrink:0;">#${m.rank}</span>
+                  <div style="min-width:0;">
+                    <div style="font-weight:700; font-size:14.5px; color:var(--text); word-break:break-word;">${escapeHtml(m.name)}</div>
+                    <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">
+                      ${m.category === 'main' ? 'Main List' : m.category === 'unlimited' ? 'Unlimited List' : 'Challenges (GCL)'} &bull; <strong class="mono">${m.pts} pts</strong>
                     </div>
                   </div>
-                `;
-              }).join('')}
-            </div>
-          ` : '<div style="color:var(--text-dim); font-size:13px;">No completed mods in this category yet.</div>'}
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                  <a href="${escapeHtml(m.videoUrl)}" target="_blank" class="btn btn-ghost btn-sm">Video</a>
+                  ${currentUserProfile?.isStaff ? `<button class="btn btn-danger btn-sm" onclick="removePlayerRunFromProfile('${m.runId}', '${u.id}')">Remove</button>` : ''}
+                </div>
+              </div>
+            `).join('') : '<p style="color:var(--text-dim); font-size:13.5px;">No verified completions yet.</p>'}
+          </div>
         </div>
-      </div>
     `;
     document.getElementById('player-modal').classList.add('open');
   };
