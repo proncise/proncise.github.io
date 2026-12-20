@@ -969,6 +969,16 @@
     return list.sort((a, b) => b.pts - a.pts);
   }
 
+  function getUserClan(uid) {
+    if (!uid || !Array.isArray(allClans)) return null;
+    return allClans.find(c => Array.isArray(c.members) && c.members.includes(uid)) || null;
+  }
+
+  function renderClanTag(uid) {
+    const c = getUserClan(uid);
+    if (!c) return '';
+    return `<span class="tag" style="margin-right:6px; cursor:pointer;" onclick="event.stopPropagation(); openClanDetails('${c.id}')">[${escapeHtml(c.tag)}]</span>`;
+  }
 
 
 
