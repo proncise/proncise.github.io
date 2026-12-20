@@ -1114,27 +1114,33 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
   };
 
   
-  window.updatePreviewZoom = function(type, val) {
-    const z = parseFloat(val) || 1;
-    if (type === 'banner') {
-      editBannerZoom = z;
-      const img = document.getElementById('preview-banner-img');
-      const lbl = document.getElementById('banner-zoom-val');
-          if (img) img.style.transform = getBannerTransform(editBannerX, editBannerY, z);
-      if (lbl) lbl.textContent = `${Math.round(z * 100)}%`;
+  window.updateBannerStretch = function(axis, val) {
+    const v = parseFloat(val) || 1;
+    if (axis === 'x') {
+      editBannerScaleX = v;
+      const lbl = document.getElementById('banner-sx-val');
+      if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
     } else {
-      editAvatarZoom = z;
-      const img = document.getElementById('preview-avatar-img');
-      const lbl = document.getElementById('avatar-zoom-val');
-      if (img) img.style.transform = `scale(${z})`;
-      if (lbl) lbl.textContent = `${Math.round(z * 100)}%`;
+      editBannerScaleY = v;
+      const lbl = document.getElementById('banner-sy-val');
+      if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
     }
+    const img = document.getElementById('preview-banner-img');
+    if (img) img.style.transform = getBannerTransform(editBannerX, editBannerY, editBannerScaleX, editBannerScaleY);
   };
 
-
+  window.updatePreviewZoom = function(type, val) {
+    if (type !== 'avatar') return;
+    const z = parseFloat(val) || 1;
+    editAvatarZoom = z;
+    const img = document.getElementById('preview-avatar-img');
+    const lbl = document.getElementById('avatar-zoom-val');
+    if (img) img.style.transform = `scale(${z})`;
+    if (lbl) lbl.textContent = `${Math.round(z * 100)}%`;
+  };
 
   window.resetPreviewTransform = function(type) {
-       if (type === 'banner') {
+    if (type === 'banner') {
       editBannerX = 50; editBannerY = 50; editBannerScaleX = 1; editBannerScaleY = 1;
       const img = document.getElementById('preview-banner-img');
       const sx = document.getElementById('banner-sx-slider');
@@ -1144,8 +1150,15 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
       if (sy) sy.value = 1;
       updateBannerStretch('x', 1);
       updateBannerStretch('y', 1);
+    } else {
+      editAvatarX = 50; editAvatarY = 50; editAvatarZoom = 1;
+      const img = document.getElementById('preview-avatar-img');
+      const slider = document.getElementById('avatar-zoom-slider');
+      if (img) { img.style.objectPosition = '50% 50%'; img.style.transform = 'scale(1)'; }
+      if (slider) slider.value = 1;
+      updatePreviewZoom('avatar', 1);
     }
-
+  };
 
   function bindPreviewDrag(boxId, type) {
     const box = document.getElementById(boxId);
@@ -1171,18 +1184,23 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
       const newX = clamp(origX - dx);
       const newY = clamp(origY - dy);
 
-            if (type === 'banner') {
+      if (type === 'banner') {
         editBannerX = newX; editBannerY = newY;
         const img = document.getElementById('preview-banner-img');
         if (img) img.style.transform = getBannerTransform(newX, newY, editBannerScaleX, editBannerScaleY);
+      } else {
+        editAvatarX = newX; editAvatarY = newY;
+        const img = document.getElementById('preview-avatar-img');
+        if (img) img.style.objectPosition = `${newX}% ${newY}%`;
       }
-
+    };
 
     box.onpointerup = (e) => {
       dragging = false;
       try { box.releasePointerCapture(e.pointerId); } catch (_) {}
     };
   }
+
 
 
     function compressImage(file, maxWidth, maxHeight, quality = 0.8) {
