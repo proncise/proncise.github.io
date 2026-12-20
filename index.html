@@ -1015,7 +1015,7 @@
         <div class="profile-banner preview-draggable" id="preview-banner-box">
           <span class="preview-hint-badge">Drag to move</span>
           <img id="preview-banner-img" class="profile-banner-img" src="${escapeHtml(u.bannerUrl || '')}"
-               style="display:${u.bannerUrl ? 'block' : 'none'}; object-position:${editBannerX}% ${editBannerY}%; transform:scale(${editBannerZoom});"
+            style="display:${u.bannerUrl ? 'block' : 'none'}; object-fit:${editBannerZoom < 1 ? 'contain' : 'cover'}; object-position:${editBannerX}% ${editBannerY}%; transform:scale(${editBannerZoom < 1 ? 1 : editBannerZoom});"
                onerror="this.style.display='none'" />
         </div>
         <div style="padding:0 28px 18px 28px; position:relative;">
@@ -1023,7 +1023,7 @@
             <div class="profile-avatar preview-draggable" id="preview-avatar-box">
               <span id="preview-avatar-initial" style="display:${u.avatarUrl ? 'none' : 'flex'};">${initial}</span>
               <img id="preview-avatar-img" src="${escapeHtml(u.avatarUrl || '')}"
-                   style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}% ${editAvatarY}%; transform:scale(${editAvatarZoom});"
+style="display:${u.avatarUrl ? 'block' : 'none'}; object-fit:${editAvatarZoom < 1 ? 'contain' : 'cover'}; object-position:${editAvatarX}% ${editAvatarY}%; transform:scale(${editAvatarZoom < 1 ? 1 : editAvatarZoom});"
                    onerror="this.style.display='none'; document.getElementById('preview-avatar-initial').style.display='flex';" />
             </div>
             <div style="font-weight:800; font-size:20px; padding-bottom:4px;">${escapeHtml(u.username)}</div>
@@ -1035,14 +1035,14 @@
               <span>Banner Zoom: <strong id="banner-zoom-val" class="mono">${Math.round(editBannerZoom * 100)}%</strong></span>
               <span style="cursor:pointer; color:var(--accent-strong);" onclick="resetPreviewTransform('banner')">Reset</span>
             </div>
-            <input type="range" id="banner-zoom-slider" min="1" max="2.5" step="0.05" value="${editBannerZoom}" style="width:100%;" oninput="updatePreviewZoom('banner', this.value)" />
+            <input type="range" id="banner-zoom-slider" min="0.3" max="2.5" step="0.05" value="${editBannerZoom}" style="width:100%;" oninput="updatePreviewZoom('banner', this.value)" />
           </div>
           <div>
             <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-dim); margin-bottom:4px;">
               <span>Avatar Zoom: <strong id="avatar-zoom-val" class="mono">${Math.round(editAvatarZoom * 100)}%</strong></span>
               <span style="cursor:pointer; color:var(--accent-strong);" onclick="resetPreviewTransform('avatar')">Reset</span>
             </div>
-            <input type="range" id="avatar-zoom-slider" min="1" max="2.5" step="0.05" value="${editAvatarZoom}" style="width:100%;" oninput="updatePreviewZoom('avatar', this.value)" />
+            <input type="range" id="avatar-zoom-slider" min="0.3" max="2.5" step="0.05" value="${editAvatarZoom}" style="width:100%;" oninput="updatePreviewZoom('avatar', this.value)" />
           </div>
         </div>
       </div>
@@ -1081,22 +1081,29 @@
     reader.readAsDataURL(file);
   };
 
-  window.updatePreviewZoom = function(type, val) {
+    window.updatePreviewZoom = function(type, val) {
     const z = parseFloat(val) || 1;
     if (type === 'banner') {
       editBannerZoom = z;
       const img = document.getElementById('preview-banner-img');
       const lbl = document.getElementById('banner-zoom-val');
-      if (img) img.style.transform = `scale(${z})`;
+      if (img) {
+        img.style.objectFit = z < 1 ? 'contain' : 'cover';
+        img.style.transform = `scale(${z < 1 ? 1 : z})`;
+      }
       if (lbl) lbl.textContent = `${Math.round(z * 100)}%`;
     } else {
       editAvatarZoom = z;
       const img = document.getElementById('preview-avatar-img');
       const lbl = document.getElementById('avatar-zoom-val');
-      if (img) img.style.transform = `scale(${z})`;
+      if (img) {
+        img.style.objectFit = z < 1 ? 'contain' : 'cover';
+        img.style.transform = `scale(${z < 1 ? 1 : z})`;
+      }
       if (lbl) lbl.textContent = `${Math.round(z * 100)}%`;
     }
   };
+
 
   window.resetPreviewTransform = function(type) {
     if (type === 'banner') {
@@ -1272,15 +1279,16 @@
     const aY = typeof u.avatarY === 'number' ? u.avatarY : 50;
     const aZ = typeof u.avatarZoom === 'number' ? u.avatarZoom : 1;
 
-    const avatarInner = u.avatarUrl
-      ? `<img src="${escapeHtml(u.avatarUrl)}" alt="avatar" style="object-position:${aX}% ${aY}%; transform:scale(${aZ});" onerror="this.style.display='none'" />`
+        const avatarInner = u.avatarUrl
+      ? `<img src="${escapeHtml(u.avatarUrl)}" alt="avatar" style="object-fit:${aZ < 1 ? 'contain' : 'cover'}; object-position:${aX}% ${aY}%; transform:scale(${aZ < 1 ? 1 : aZ});" onerror="this.style.display='none'" />`
       : escapeHtml(initial);
 
     document.getElementById('modal-player-body').innerHTML = `
       <div class="profile-banner">
         <button class="x-btn" onclick="closeModal('player-modal')">&times;</button>
-        ${u.bannerUrl ? `<img class="profile-banner-img" src="${escapeHtml(u.bannerUrl)}" style="object-position:${bX}% ${bY}%; transform:scale(${bZ});" onerror="this.style.display='none'" />` : ''}
+        ${u.bannerUrl ? `<img class="profile-banner-img" src="${escapeHtml(u.bannerUrl)}" style="object-fit:${bZ < 1 ? 'contain' : 'cover'}; object-position:${bX}% ${bY}%; transform:scale(${bZ < 1 ? 1 : bZ});" onerror="this.style.display='none'" />` : ''}
       </div>
+
 
       <div class="profile-content">
         <div class="profile-top">
