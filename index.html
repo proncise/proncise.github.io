@@ -1015,7 +1015,7 @@
         <div class="profile-banner preview-draggable" id="preview-banner-box">
           <span class="preview-hint-badge">Drag to move</span>
           <img id="preview-banner-img" class="profile-banner-img" src="${escapeHtml(u.bannerUrl || '')}"
-            style="display:${u.bannerUrl ? 'block' : 'none'}; object-fit:${editBannerZoom < 1 ? 'contain' : 'cover'}; object-position:${editBannerX}% ${editBannerY}%; transform:scale(${editBannerZoom < 1 ? 1 : editBannerZoom});"
+style="display:${u.bannerUrl ? 'block' : 'none'}; object-position:${editBannerX}% ${editBannerY}%; transform:scale(${editBannerZoom});"
                onerror="this.style.display='none'" />
         </div>
         <div style="padding:0 28px 18px 28px; position:relative;">
@@ -1023,7 +1023,7 @@
             <div class="profile-avatar preview-draggable" id="preview-avatar-box">
               <span id="preview-avatar-initial" style="display:${u.avatarUrl ? 'none' : 'flex'};">${initial}</span>
               <img id="preview-avatar-img" src="${escapeHtml(u.avatarUrl || '')}"
-style="display:${u.avatarUrl ? 'block' : 'none'}; object-fit:${editAvatarZoom < 1 ? 'contain' : 'cover'}; object-position:${editAvatarX}% ${editAvatarY}%; transform:scale(${editAvatarZoom < 1 ? 1 : editAvatarZoom});"
+style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}% ${editAvatarY}%; transform:scale(${editAvatarZoom});"
                    onerror="this.style.display='none'; document.getElementById('preview-avatar-initial').style.display='flex';" />
             </div>
             <div style="font-weight:800; font-size:20px; padding-bottom:4px;">${escapeHtml(u.username)}</div>
@@ -1081,28 +1081,23 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-fit:${editAvatarZoom < 
     reader.readAsDataURL(file);
   };
 
-    window.updatePreviewZoom = function(type, val) {
+  window.updatePreviewZoom = function(type, val) {
     const z = parseFloat(val) || 1;
     if (type === 'banner') {
       editBannerZoom = z;
       const img = document.getElementById('preview-banner-img');
       const lbl = document.getElementById('banner-zoom-val');
-      if (img) {
-        img.style.objectFit = z < 1 ? 'contain' : 'cover';
-        img.style.transform = `scale(${z < 1 ? 1 : z})`;
-      }
+      if (img) img.style.transform = `scale(${z})`;
       if (lbl) lbl.textContent = `${Math.round(z * 100)}%`;
     } else {
       editAvatarZoom = z;
       const img = document.getElementById('preview-avatar-img');
       const lbl = document.getElementById('avatar-zoom-val');
-      if (img) {
-        img.style.objectFit = z < 1 ? 'contain' : 'cover';
-        img.style.transform = `scale(${z < 1 ? 1 : z})`;
-      }
+      if (img) img.style.transform = `scale(${z})`;
       if (lbl) lbl.textContent = `${Math.round(z * 100)}%`;
     }
   };
+
 
 
   window.resetPreviewTransform = function(type) {
