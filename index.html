@@ -165,8 +165,8 @@
     }
     .profile-banner-img {
       position: absolute;
-      left: 50%;
-      top: 50%;
+      inset: 0;
+      margin: auto;
       width: 100%;
       height: auto;
       max-width: none;
@@ -994,11 +994,10 @@
   let editAvatarX = 50, editAvatarY = 50, editAvatarZoom = 1;
 
   function getBannerTransform(x, y, sx, sy) {
-    const offsetX = (50 - x) * 1.2;
-    const offsetY = (50 - y) * 1.0;
-    return `translate(calc(-50% + ${offsetX}%), calc(-50% + ${offsetY}%)) scale(${sx}, ${sy})`;
+    const offsetX = (50 - x) * 0.8;
+    const offsetY = (50 - y) * 0.8;
+    return `translate(${offsetX}%, ${offsetY}%) scale(${sx}, ${sy})`;
   }
-
 
   function renderMyProfile() {
     if (!currentUserProfile || !currentUser) return;
