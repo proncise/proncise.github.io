@@ -2112,17 +2112,19 @@ ${renderClanTag(u.id)}
     // Вставляем мод на нужную позицию и пересчитываем места 1, 2, 3... без пропусков и дублей
     catMods.splice(newRank - 1, 0, { id: editId || 'NEW', ...modData });
 
+        const modTasks = [];
     for (let i = 0; i < catMods.length; i++) {
       const m = catMods[i];
       const expectedRank = i + 1;
       if (m.id === 'NEW') {
-        await addDoc(collection(db, 'mods'), { ...modData, rank: expectedRank });
+        modTasks.push(addDoc(collection(db, 'mods'), { ...modData, rank: expectedRank }));
       } else if (m.id === editId) {
-        await updateDoc(doc(db, 'mods', editId), { ...modData, rank: expectedRank });
+        modTasks.push(updateDoc(doc(db, 'mods', editId), { ...modData, rank: expectedRank }));
       } else if (m.rank !== expectedRank) {
-        await updateDoc(doc(db, 'mods', m.id), { rank: expectedRank });
+        modTasks.push(updateDoc(doc(db, 'mods', m.id), { rank: expectedRank }));
       }
     }
+    if (modTasks.length) await Promise.all(modTasks);
 
     resetModForm();
     await loadAllData();
