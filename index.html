@@ -1329,7 +1329,8 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
     document.getElementById('modal-player-body').innerHTML = `
       <div class="profile-banner">
         <button class="x-btn" onclick="closeModal('player-modal')">&times;</button>
-             ${u.bannerUrl ? `<img class="profile-banner-img" src="${escapeHtml(u.bannerUrl)}" style="transform:${getBannerTransform(bX, bY, bZ)};" onerror="this.style.display='none'" />` : ''}
+                   ${u.bannerUrl ? `<img class="profile-banner-img" src="${escapeHtml(u.bannerUrl)}" style="transform:${getBannerTransform(bX, bY, bSX, bSY)};" onerror="this.style.display='none'" />` : ''}
+
       </div>
 
 
