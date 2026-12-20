@@ -903,43 +903,49 @@
     switchPage('list');
   };
 
-  async function loadAllData() {
+  let usersLoadedOnce = false;
+
+  async function loadAllData(forceUsers = false) {
     try {
-      const modsSnap = await getDocs(collection(db, 'mods'));
+      const promises = [
+        getDocs(collection(db, 'mods')),
+        getDocs(collection(db, 'runs')),
+        getDocs(collection(db, 'clans'))
+      ];
+      if (!usersLoadedOnce || forceUsers) {
+        promises.push(getDocs(collection(db, 'users')));
+      }
+
+      const [modsSnap, runsSnap, clansSnap, usersSnap] = await Promise.all(promises);
+
       allMods = modsSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.rank - b.rank);
-
-      const runsSnap = await getDocs(collection(db, 'runs'));
-      const allRuns = runsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      approvedRuns = allRuns.filter(r => r.status === 'approved');
-      pendingRuns = allRuns.filter(r => r.status === 'pending');
-
-      const usersSnap = await getDocs(collection(db, 'users'));
-      allUsers = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-            const clansSnap = await getDocs(collection(db, 'clans'));
       allClans = clansSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
-renderList();
-      renderIGL();
-      renderGCL();
+      if (usersSnap) {
+        allUsers = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        usersLoadedOnce = true;
+      }
+
+      const allRuns = runsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      approvedRuns = allRuns.filter(r => r.status === 'approved');
+      pendingRuns = allRuns.filter(r => r.status === 'pending').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (currentUser) {
+        currentUserProfile = allUsers.find(u => u.id === currentUser.uid) || currentUserProfile;
+      }
+
+      renderUserHeader();
+      renderList();
       renderLeaderboard();
       renderClansPage();
       populateSubmitDropdown();
-      if (currentUserProfile) renderMyProfile();
-      if (currentUserProfile?.isStaff) renderStaffPanel();
+      renderMyProfile();
+      renderStaffPanel();
     } catch (err) {
-      console.error("Error loading data:", err);
+      console.error('Error loading data:', err);
     }
   }
-  function getUserClan(userId) {
-    return allClans.find(c => Array.isArray(c.members) && c.members.includes(userId)) || null;
-  }
 
-  function renderClanTag(userId) {
-    const clan = getUserClan(userId);
-    if (!clan) return '';
-    return `<span class="tag" style="margin-right:4px; cursor:pointer;" onclick="event.stopPropagation(); openClanDetails('${clan.id}')">[${escapeHtml(clan.tag)}]</span>`;
-  }
 
   function getPlayerCompletedMods(userId, mode = 'unlimited') {
     const modMap = {}; allMods.forEach(m => modMap[m.id] = m);
@@ -1203,7 +1209,7 @@ renderList();
     document.getElementById('prof-avatar-file').value = '';
     document.getElementById('prof-banner-file').value = '';
     renderUserHeader();
-    await loadAllData();
+    await loadAllData(true);
     alert('Profile updated!');
   };
 
@@ -2172,7 +2178,7 @@ ${renderClanTag(u.id)}
       return;
     }
     await updateDoc(doc(db, 'users', userId), { isStaff: makeStaff });
-    await loadAllData();
+    await loadAllData(true);
   };
 
 
