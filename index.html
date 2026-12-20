@@ -1098,6 +1098,22 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
     reader.readAsDataURL(file);
   };
 
+  window.updateBannerStretch = function(axis, val) {
+    const v = parseFloat(val) || 1;
+    if (axis === 'x') {
+      editBannerScaleX = v;
+      const lbl = document.getElementById('banner-sx-val');
+      if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
+    } else {
+      editBannerScaleY = v;
+      const lbl = document.getElementById('banner-sy-val');
+      if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
+    }
+    const img = document.getElementById('preview-banner-img');
+    if (img) img.style.transform = getBannerTransform(editBannerX, editBannerY, editBannerScaleX, editBannerScaleY);
+  };
+
+  
   window.updatePreviewZoom = function(type, val) {
     const z = parseFloat(val) || 1;
     if (type === 'banner') {
@@ -1118,22 +1134,18 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
 
 
   window.resetPreviewTransform = function(type) {
-    if (type === 'banner') {
-      editBannerX = 50; editBannerY = 50; editBannerZoom = 1;
+       if (type === 'banner') {
+      editBannerX = 50; editBannerY = 50; editBannerScaleX = 1; editBannerScaleY = 1;
       const img = document.getElementById('preview-banner-img');
-      const slider = document.getElementById('banner-zoom-slider');
-           if (img) img.style.transform = getBannerTransform(50, 50, 1);
-      if (slider) slider.value = 1;
-      updatePreviewZoom('banner', 1);
-    } else {
-      editAvatarX = 50; editAvatarY = 50; editAvatarZoom = 1;
-      const img = document.getElementById('preview-avatar-img');
-      const slider = document.getElementById('avatar-zoom-slider');
-      if (img) { img.style.objectPosition = '50% 50%'; img.style.transform = 'scale(1)'; }
-      if (slider) slider.value = 1;
-      updatePreviewZoom('avatar', 1);
+      const sx = document.getElementById('banner-sx-slider');
+      const sy = document.getElementById('banner-sy-slider');
+      if (img) img.style.transform = getBannerTransform(50, 50, 1, 1);
+      if (sx) sx.value = 1;
+      if (sy) sy.value = 1;
+      updateBannerStretch('x', 1);
+      updateBannerStretch('y', 1);
     }
-  };
+
 
   function bindPreviewDrag(boxId, type) {
     const box = document.getElementById(boxId);
@@ -1159,16 +1171,12 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
       const newX = clamp(origX - dx);
       const newY = clamp(origY - dy);
 
-           if (type === 'banner') {
+            if (type === 'banner') {
         editBannerX = newX; editBannerY = newY;
         const img = document.getElementById('preview-banner-img');
-        if (img) img.style.transform = getBannerTransform(newX, newY, editBannerZoom);
-      } else {
-        editAvatarX = newX; editAvatarY = newY;
-        const img = document.getElementById('preview-avatar-img');
-        if (img) img.style.objectPosition = `${newX}% ${newY}%`;
+        if (img) img.style.transform = getBannerTransform(newX, newY, editBannerScaleX, editBannerScaleY);
       }
-    };
+
 
     box.onpointerup = (e) => {
       dragging = false;
