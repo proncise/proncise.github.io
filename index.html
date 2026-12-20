@@ -152,8 +152,11 @@
 
     /* Large Profile Dialog */
     .profile-dialog { max-width: 960px; width: 95%; padding: 0; overflow-y: auto; max-height: 92vh; }
-    .profile-banner {
-      height: 205px;
+     .profile-banner {
+      width: 100%;
+      aspect-ratio: 960 / 205;
+      min-height: 140px;
+      max-height: 220px;
       background-color: #161820;
       background-image: linear-gradient(135deg, #272b36 0%, #181a20 100%);
       border-bottom: 1px solid var(--border);
@@ -437,6 +440,7 @@
 
   <!-- 5. MY PROFILE -->
     <section id="page-profile" class="page">
+            <div id="my-profile-editor-top" style="margin-bottom:20px;"></div>
     <div class="row-2">
       <div class="panel">
         <h2>Customize Profile</h2>
@@ -1005,29 +1009,24 @@
     const totalPts = completed.reduce((s, m) => s + m.pts, 0);
     const initial = (u.username || 'U')[0].toUpperCase();
 
-    document.getElementById('my-profile-preview').innerHTML = `
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-        <div style="font-size:18px; font-weight:700; display:flex; align-items:center; gap:8px;">${renderFlag(u.country, 22)} ${escapeHtml(u.username)}</div>
-        <span class="tag mono">${totalPts.toFixed(1)} PTS</span>
-      </div>
-
-      <div class="stat-label" style="margin-bottom:6px;">Drag Banner or Avatar to Reposition</div>
-      <div class="preview-editor-box">
+     document.getElementById('my-profile-editor-top').innerHTML = `
+      <div class="stat-label" style="margin-bottom:6px;">Drag Banner or Avatar to Reposition (Exact Profile Ratio)</div>
+      <div class="preview-editor-box" style="margin-bottom:0;">
         <div class="profile-banner preview-draggable" id="preview-banner-box">
           <span class="preview-hint-badge">Drag to move</span>
           <img id="preview-banner-img" class="profile-banner-img" src="${escapeHtml(u.bannerUrl || '')}"
                style="display:${u.bannerUrl ? 'block' : 'none'}; object-position:${editBannerX}% ${editBannerY}%; transform:scale(${editBannerZoom});"
                onerror="this.style.display='none'" />
         </div>
-        <div style="padding:0 18px 14px 18px; position:relative;">
-          <div style="display:flex; align-items:flex-end; gap:12px; margin-top:-40px; position:relative; z-index:2;">
+        <div style="padding:0 28px 18px 28px; position:relative;">
+          <div style="display:flex; align-items:flex-end; gap:14px; margin-top:-42px; position:relative; z-index:2;">
             <div class="profile-avatar preview-draggable" id="preview-avatar-box">
               <span id="preview-avatar-initial" style="display:${u.avatarUrl ? 'none' : 'flex'};">${initial}</span>
               <img id="preview-avatar-img" src="${escapeHtml(u.avatarUrl || '')}"
                    style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}% ${editAvatarY}%; transform:scale(${editAvatarZoom});"
                    onerror="this.style.display='none'; document.getElementById('preview-avatar-initial').style.display='flex';" />
             </div>
-            <div style="font-weight:800; font-size:17px; padding-bottom:4px;">${escapeHtml(u.username)}</div>
+            <div style="font-weight:800; font-size:20px; padding-bottom:4px;">${escapeHtml(u.username)}</div>
           </div>
         </div>
         <div class="zoom-controls-grid">
@@ -1047,16 +1046,23 @@
           </div>
         </div>
       </div>
+    `;
 
+    document.getElementById('my-profile-preview').innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+        <div style="font-size:18px; font-weight:700; display:flex; align-items:center; gap:8px;">${renderFlag(u.country, 22)} ${escapeHtml(u.username)}</div>
+        <span class="tag mono">${totalPts.toFixed(1)} PTS</span>
+      </div>
       <div style="font-weight:700; font-size:13.5px; margin-bottom:8px;">Completed Mods (${completed.length})</div>
-      <div style="max-height: 220px; overflow-y: auto; padding-right: 4px;">
-        ${completed.length ? completed.map(m => `<span class="victor-tag"><strong>#${m.rank} ${escapeHtml(m.name)}</strong> (${m.category === 'main' ? 'Main' : 'Unlim'} &bull; ${m.pts} pts)</span>`).join('') : '<span style="color:var(--text-dim); font-size:13px;">No verified completions yet.</span>'}
+      <div style="max-height: 280px; overflow-y: auto; padding-right: 4px;">
+        ${completed.length ? completed.map(m => `<span class="victor-tag"><strong>#${m.rank} ${escapeHtml(m.name)}</strong> (${m.category === 'main' ? 'Main' : m.category === 'unlimited' ? 'Unlim' : 'GCL'} &bull; ${m.pts} pts)</span>`).join('') : '<span style="color:var(--text-dim); font-size:13px;">No verified completions yet.</span>'}
       </div>
     `;
 
     bindPreviewDrag('preview-banner-box', 'banner');
     bindPreviewDrag('preview-avatar-box', 'avatar');
   }
+
   window.previewProfileFile = function(input, type) {
     const file = input.files && input.files[0];
     if (!file) return;
