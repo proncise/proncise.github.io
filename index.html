@@ -995,8 +995,8 @@
   let editAvatarX = 50, editAvatarY = 50, editAvatarZoom = 1;
 
   function getBannerTransform(x, y, sx, sy) {
-    const offsetX = (50 - x) * 0.8;
-    const offsetY = (50 - y) * 0.8;
+    const offsetX = (50 - x) * 1.2;
+    const offsetY = (50 - y) * 1.0;
     return `translate(calc(-50% + ${offsetX}%), calc(-50% + ${offsetY}%)) scale(${sx}, ${sy})`;
   }
 
@@ -1180,20 +1180,24 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
       const rect = box.getBoundingClientRect();
       const dx = ((e.clientX - startX) / rect.width) * 100;
       const dy = ((e.clientY - startY) / rect.height) * 100;
-      const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
-      const newX = clamp(origX - dx);
-      const newY = clamp(origY - dy);
 
       if (type === 'banner') {
+        const clampB = (v) => Math.max(-50, Math.min(150, Math.round(v)));
+        const newX = clampB(origX - dx);
+        const newY = clampB(origY - dy);
         editBannerX = newX; editBannerY = newY;
         const img = document.getElementById('preview-banner-img');
         if (img) img.style.transform = getBannerTransform(newX, newY, editBannerScaleX, editBannerScaleY);
       } else {
+        const clampA = (v) => Math.max(0, Math.min(100, Math.round(v)));
+        const newX = clampA(origX - dx);
+        const newY = clampA(origY - dy);
         editAvatarX = newX; editAvatarY = newY;
         const img = document.getElementById('preview-avatar-img');
         if (img) img.style.objectPosition = `${newX}% ${newY}%`;
       }
     };
+
 
     box.onpointerup = (e) => {
       dragging = false;
