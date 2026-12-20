@@ -1274,14 +1274,14 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
     const aY = typeof u.avatarY === 'number' ? u.avatarY : 50;
     const aZ = typeof u.avatarZoom === 'number' ? u.avatarZoom : 1;
 
-        const avatarInner = u.avatarUrl
-      ? `<img src="${escapeHtml(u.avatarUrl)}" alt="avatar" style="object-fit:${aZ < 1 ? 'contain' : 'cover'}; object-position:${aX}% ${aY}%; transform:scale(${aZ < 1 ? 1 : aZ});" onerror="this.style.display='none'" />`
+    const avatarInner = u.avatarUrl
+      ? `<img src="${escapeHtml(u.avatarUrl)}" alt="avatar" style="object-position:${aX}% ${aY}%; transform:scale(${aZ});" onerror="this.style.display='none'" />`
       : escapeHtml(initial);
 
     document.getElementById('modal-player-body').innerHTML = `
       <div class="profile-banner">
         <button class="x-btn" onclick="closeModal('player-modal')">&times;</button>
-        ${u.bannerUrl ? `<img class="profile-banner-img" src="${escapeHtml(u.bannerUrl)}" style="object-fit:${bZ < 1 ? 'contain' : 'cover'}; object-position:${bX}% ${bY}%; transform:scale(${bZ < 1 ? 1 : bZ});" onerror="this.style.display='none'" />` : ''}
+        ${u.bannerUrl ? `<img class="profile-banner-img" src="${escapeHtml(u.bannerUrl)}" style="object-position:${bX}% ${bY}%; transform:scale(${bZ});" onerror="this.style.display='none'" />` : ''}
       </div>
 
 
