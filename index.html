@@ -1025,7 +1025,7 @@
         <div class="profile-banner preview-draggable" id="preview-banner-box">
           <span class="preview-hint-badge">Drag to move</span>
           <img id="preview-banner-img" class="profile-banner-img" src="${escapeHtml(u.bannerUrl || '')}"
-style="display:${u.bannerUrl ? 'block' : 'none'}; transform:${getBannerTransform(editBannerX, editBannerY, editBannerZoom)};"
+ style="display:${u.bannerUrl ? 'block' : 'none'}; transform:${getBannerTransform(editBannerX, editBannerY, editBannerZoom)};"
                onerror="this.style.display='none'" />
         </div>
         <div style="padding:0 28px 18px 28px; position:relative;">
@@ -1097,7 +1097,7 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
       editBannerZoom = z;
       const img = document.getElementById('preview-banner-img');
       const lbl = document.getElementById('banner-zoom-val');
-      if (img) img.style.transform = `scale(${z})`;
+          if (img) img.style.transform = getBannerTransform(editBannerX, editBannerY, z);
       if (lbl) lbl.textContent = `${Math.round(z * 100)}%`;
     } else {
       editAvatarZoom = z;
@@ -1115,7 +1115,7 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
       editBannerX = 50; editBannerY = 50; editBannerZoom = 1;
       const img = document.getElementById('preview-banner-img');
       const slider = document.getElementById('banner-zoom-slider');
-      if (img) { img.style.objectPosition = '50% 50%'; img.style.transform = 'scale(1)'; }
+           if (img) img.style.transform = getBannerTransform(50, 50, 1);
       if (slider) slider.value = 1;
       updatePreviewZoom('banner', 1);
     } else {
@@ -1152,10 +1152,10 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
       const newX = clamp(origX - dx);
       const newY = clamp(origY - dy);
 
-      if (type === 'banner') {
+           if (type === 'banner') {
         editBannerX = newX; editBannerY = newY;
         const img = document.getElementById('preview-banner-img');
-        if (img) img.style.objectPosition = `${newX}% ${newY}%`;
+        if (img) img.style.transform = getBannerTransform(newX, newY, editBannerZoom);
       } else {
         editAvatarX = newX; editAvatarY = newY;
         const img = document.getElementById('preview-avatar-img');
