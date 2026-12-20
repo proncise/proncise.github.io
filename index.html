@@ -991,13 +991,13 @@
 
 
 
-  let editBannerX = 50, editBannerY = 50, editBannerZoom = 1;
+   let editBannerX = 50, editBannerY = 50, editBannerScaleX = 1, editBannerScaleY = 1;
   let editAvatarX = 50, editAvatarY = 50, editAvatarZoom = 1;
 
-    function getBannerTransform(x, y, z) {
+  function getBannerTransform(x, y, sx, sy) {
     const offsetX = (50 - x) * 0.8;
     const offsetY = (50 - y) * 0.8;
-    return `translate(calc(-50% + ${offsetX}%), calc(-50% + ${offsetY}%)) scale(${z})`;
+    return `translate(calc(-50% + ${offsetX}%), calc(-50% + ${offsetY}%)) scale(${sx}, ${sy})`;
   }
 
 
@@ -1008,8 +1008,10 @@
     document.getElementById('prof-country').value = (u.country || '').length === 2 ? u.country : '';
     document.getElementById('prof-bio').value = u.bio || '';
 
-    editBannerX = typeof u.bannerX === 'number' ? u.bannerX : 50;
+     editBannerX = typeof u.bannerX === 'number' ? u.bannerX : 50;
     editBannerY = typeof u.bannerY === 'number' ? u.bannerY : 50;
+    editBannerScaleX = typeof u.bannerScaleX === 'number' ? u.bannerScaleX : (typeof u.bannerZoom === 'number' ? u.bannerZoom : 1);
+    editBannerScaleY = typeof u.bannerScaleY === 'number' ? u.bannerScaleY : (typeof u.bannerZoom === 'number' ? u.bannerZoom : 1);
     editBannerZoom = typeof u.bannerZoom === 'number' ? u.bannerZoom : 1;
     editAvatarX = typeof u.avatarX === 'number' ? u.avatarX : 50;
     editAvatarY = typeof u.avatarY === 'number' ? u.avatarY : 50;
@@ -1024,8 +1026,9 @@
       <div class="preview-editor-box" style="margin-bottom:0;">
         <div class="profile-banner preview-draggable" id="preview-banner-box">
           <span class="preview-hint-badge">Drag to move</span>
-          <img id="preview-banner-img" class="profile-banner-img" src="${escapeHtml(u.bannerUrl || '')}"
- style="display:${u.bannerUrl ? 'block' : 'none'}; transform:${getBannerTransform(editBannerX, editBannerY, editBannerZoom)};"
+<img id="preview-banner-img"
+style="display:${u.bannerUrl ? 'block' : 'none'}; transform:${getBannerTransform(editBannerX, editBannerY, editBannerScaleX, editBannerScaleY)};"
+
                onerror="this.style.display='none'" />
         </div>
         <div style="padding:0 28px 18px 28px; position:relative;">
@@ -1039,23 +1042,28 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
             <div style="font-weight:800; font-size:20px; padding-bottom:4px;">${escapeHtml(u.username)}</div>
           </div>
         </div>
-        <div class="zoom-controls-grid">
+        <div class="zoom-controls-grid" style="grid-template-columns: repeat(3, 1fr);">
           <div>
             <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-dim); margin-bottom:4px;">
-              <span>Banner Zoom: <strong id="banner-zoom-val" class="mono">${Math.round(editBannerZoom * 100)}%</strong></span>
+              <span>Banner Width: <strong id="banner-sx-val" class="mono">${Math.round(editBannerScaleX * 100)}%</strong></span>
               <span style="cursor:pointer; color:var(--accent-strong);" onclick="resetPreviewTransform('banner')">Reset</span>
             </div>
-            <input type="range" id="banner-zoom-slider" min="0.4" max="2.5" step="0.05" value="${editBannerZoom}" style="width:100%;" oninput="updatePreviewZoom('banner', this.value)" />
+            <input type="range" id="banner-sx-slider" min="0.3" max="2.5" step="0.05" value="${editBannerScaleX}" style="width:100%;" oninput="updateBannerStretch('x', this.value)" />
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-dim); margin-bottom:4px;">
+              <span>Banner Height: <strong id="banner-sy-val" class="mono">${Math.round(editBannerScaleY * 100)}%</strong></span>
+            </div>
+            <input type="range" id="banner-sy-slider" min="0.3" max="2.5" step="0.05" value="${editBannerScaleY}" style="width:100%;" oninput="updateBannerStretch('y', this.value)" />
           </div>
           <div>
             <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-dim); margin-bottom:4px;">
               <span>Avatar Zoom: <strong id="avatar-zoom-val" class="mono">${Math.round(editAvatarZoom * 100)}%</strong></span>
               <span style="cursor:pointer; color:var(--accent-strong);" onclick="resetPreviewTransform('avatar')">Reset</span>
             </div>
-            <input type="range" id="avatar-zoom-slider" min="0.4" max="2.5" step="0.05" value="${editAvatarZoom}" style="width:100%;" oninput="updatePreviewZoom('avatar', this.value)" />
+            <input type="range" id="avatar-zoom-slider" min="0.5" max="2.5" step="0.05" value="${editAvatarZoom}" style="width:100%;" oninput="updatePreviewZoom('avatar', this.value)" />
           </div>
         </div>
-      </div>
     `;
 
     document.getElementById('my-profile-preview').innerHTML = `
@@ -1229,7 +1237,7 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
 
       const profilePayload = {
         username, country, bio, avatarUrl, bannerUrl,
-        bannerX: editBannerX, bannerY: editBannerY, bannerZoom: editBannerZoom,
+               bannerX: editBannerX, bannerY: editBannerY, bannerScaleX: editBannerScaleX, bannerScaleY: editBannerScaleY,
         avatarX: editAvatarX, avatarY: editAvatarY, avatarZoom: editAvatarZoom
       };
       await updateDoc(doc(db, 'users', currentUser.uid), profilePayload);
@@ -1279,7 +1287,10 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
 
         const bX = typeof u.bannerX === 'number' ? u.bannerX : 50;
     const bY = typeof u.bannerY === 'number' ? u.bannerY : 50;
-    const bZ = typeof u.bannerZoom === 'number' ? u.bannerZoom : 1;
+        const bX = typeof u.bannerX === 'number' ? u.bannerX : 50;
+    const bY = typeof u.bannerY === 'number' ? u.bannerY : 50;
+    const bSX = typeof u.bannerScaleX === 'number' ? u.bannerScaleX : (typeof u.bannerZoom === 'number' ? u.bannerZoom : 1);
+    const bSY = typeof u.bannerScaleY === 'number' ? u.bannerScaleY : (typeof u.bannerZoom === 'number' ? u.bannerZoom : 1);
     const aX = typeof u.avatarX === 'number' ? u.avatarX : 50;
     const aY = typeof u.avatarY === 'number' ? u.avatarY : 50;
     const aZ = typeof u.avatarZoom === 'number' ? u.avatarZoom : 1;
