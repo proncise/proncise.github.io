@@ -2157,7 +2157,7 @@ ${renderClanTag(u.id)}
     if (label) {
       label.textContent = cat === 'igl' ? 'Future Position (#)' : 'Rank (# Position)';
     };
-  };
+  
   window.deleteMod = async function(modId) {
     const target = allMods.find(x => x.id === modId);
     if (!target || !confirm(`Delete "${target.name}" permanently?`)) return;
