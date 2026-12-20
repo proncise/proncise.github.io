@@ -165,15 +165,17 @@
     }
     .profile-banner-img {
       position: absolute;
-      inset: 0;
+      left: 50%;
+      top: 50%;
       width: 100%;
-      height: 100%;
+      height: auto;
+      min-height: 100%;
       object-fit: cover;
-      object-position: 50% 50%;
-      transform-origin: 50% 50%;
+      transform-origin: center center;
       user-select: none;
       -webkit-user-drag: none;
     }
+
     .profile-banner .x-btn { position: absolute; top: 14px; right: 14px; z-index: 2; }
     .profile-content { padding: 0 32px 34px 32px; }
     .profile-top { display: flex; align-items: flex-end; gap: 18px; margin-top: -38px; margin-bottom: 18px; position: relative; z-index: 1; }
@@ -991,6 +993,13 @@
   let editBannerX = 50, editBannerY = 50, editBannerZoom = 1;
   let editAvatarX = 50, editAvatarY = 50, editAvatarZoom = 1;
 
+    function getBannerTransform(x, y, z) {
+    const offsetX = (50 - x) * 0.8;
+    const offsetY = (50 - y) * 0.8;
+    return `translate(calc(-50% + ${offsetX}%), calc(-50% + ${offsetY}%)) scale(${z})`;
+  }
+
+
   function renderMyProfile() {
     if (!currentUserProfile || !currentUser) return;
     const u = currentUserProfile;
@@ -1015,7 +1024,7 @@
         <div class="profile-banner preview-draggable" id="preview-banner-box">
           <span class="preview-hint-badge">Drag to move</span>
           <img id="preview-banner-img" class="profile-banner-img" src="${escapeHtml(u.bannerUrl || '')}"
-style="display:${u.bannerUrl ? 'block' : 'none'}; object-position:${editBannerX}% ${editBannerY}%; transform:scale(${editBannerZoom});"
+style="display:${u.bannerUrl ? 'block' : 'none'}; transform:${getBannerTransform(editBannerX, editBannerY, editBannerZoom)};"
                onerror="this.style.display='none'" />
         </div>
         <div style="padding:0 28px 18px 28px; position:relative;">
@@ -1035,14 +1044,14 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
               <span>Banner Zoom: <strong id="banner-zoom-val" class="mono">${Math.round(editBannerZoom * 100)}%</strong></span>
               <span style="cursor:pointer; color:var(--accent-strong);" onclick="resetPreviewTransform('banner')">Reset</span>
             </div>
-            <input type="range" id="banner-zoom-slider" min="0.3" max="2.5" step="0.05" value="${editBannerZoom}" style="width:100%;" oninput="updatePreviewZoom('banner', this.value)" />
+            <input type="range" id="banner-zoom-slider" min="0.4" max="2.5" step="0.05" value="${editBannerZoom}" style="width:100%;" oninput="updatePreviewZoom('banner', this.value)" />
           </div>
           <div>
             <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-dim); margin-bottom:4px;">
               <span>Avatar Zoom: <strong id="avatar-zoom-val" class="mono">${Math.round(editAvatarZoom * 100)}%</strong></span>
               <span style="cursor:pointer; color:var(--accent-strong);" onclick="resetPreviewTransform('avatar')">Reset</span>
             </div>
-            <input type="range" id="avatar-zoom-slider" min="0.3" max="2.5" step="0.05" value="${editAvatarZoom}" style="width:100%;" oninput="updatePreviewZoom('avatar', this.value)" />
+            <input type="range" id="avatar-zoom-slider" min="0.4" max="2.5" step="0.05" value="${editAvatarZoom}" style="width:100%;" oninput="updatePreviewZoom('avatar', this.value)" />
           </div>
         </div>
       </div>
@@ -1281,7 +1290,7 @@ style="display:${u.avatarUrl ? 'block' : 'none'}; object-position:${editAvatarX}
     document.getElementById('modal-player-body').innerHTML = `
       <div class="profile-banner">
         <button class="x-btn" onclick="closeModal('player-modal')">&times;</button>
-        ${u.bannerUrl ? `<img class="profile-banner-img" src="${escapeHtml(u.bannerUrl)}" style="object-position:${bX}% ${bY}%; transform:scale(${bZ});" onerror="this.style.display='none'" />` : ''}
+             ${u.bannerUrl ? `<img class="profile-banner-img" src="${escapeHtml(u.bannerUrl)}" style="transform:${getBannerTransform(bX, bY, bZ)};" onerror="this.style.display='none'" />` : ''}
       </div>
 
 
